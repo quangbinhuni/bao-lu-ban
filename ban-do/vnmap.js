@@ -1,6 +1,7 @@
 // Bản đồ cả nước: ảnh vệ tinh ở dưới, ranh giới tỉnh, tên biển đảo và điểm nóng do ứng dụng tự vẽ ở trên.
-// Ảnh nền không có chữ, nên mọi tên trên bản đồ đều là tên tiếng Việt đặt ở đây.
-const TILE = 256; const FONT = '"Be Vietnam Pro",system-ui,sans-serif';
+// Ảnh nền không có chữ, nên mọi tên trên bản đồ đều đặt ở đây, theo tiếng đang dùng.
+import { t as say } from './lang.js';
+const TILE = 256; const FONT = '-apple-system,system-ui,"Segoe UI",Roboto,sans-serif';
 export const project = ({ lat, lon }) => ({ x: (lon + 180) / 360, y: 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI) });
 export const unproject = ({ x, y }) => ({ lon: x * 360 - 180, lat: (Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) * 360) / Math.PI - 90 });
 const NW = project({ lat: 23.9, lon: 101.4 }); const SE = project({ lat: 5.9, lon: 118.2 });
@@ -14,8 +15,8 @@ export function clamp(v, w, h, max) {
 }
 
 const NAMES = [
-  ['Biển Đông', 14.2, 113.6, 0, 'sea'], ['Quần đảo Hoàng Sa', 17.35, 111.9, 0, 'isle'], ['Quần đảo Trường Sa', 12.05, 114.3, 0, 'isle'],
-  ['Hà Nội', 21.03, 105.85, 0], ['Đồng Hới', 17.47, 106.62, 0], ['Đà Nẵng', 16.05, 108.2, 0], ['TP. Hồ Chí Minh', 10.78, 106.7, 0], ['Cần Thơ', 10.03, 105.78, 6.2],
+  [say('Biển Đông', 'East Sea'), 14.2, 113.6, 0, 'sea'], [say('Quần đảo Hoàng Sa', 'Hoàng Sa Archipelago'), 17.35, 111.9, 0, 'isle'], [say('Quần đảo Trường Sa', 'Trường Sa Archipelago'), 12.05, 114.3, 0, 'isle'],
+  ['Hà Nội', 21.03, 105.85, 0], ['Đồng Hới', 17.47, 106.62, 0], ['Đà Nẵng', 16.05, 108.2, 0], [say('TP. Hồ Chí Minh', 'Hồ Chí Minh City'), 10.78, 106.7, 0], ['Cần Thơ', 10.03, 105.78, 6.2],
   ['Phú Quốc', 10.22, 103.96, 6.2], ['Hải Phòng', 20.86, 106.68, 6.2], ['Vinh', 18.67, 105.69, 6.2], ['Huế', 16.46, 107.59, 6.2], ['Nha Trang', 12.24, 109.19, 6.2], ['Buôn Ma Thuột', 12.68, 108.04, 6.2], ['Điện Biên Phủ', 21.39, 103.02, 6.2], ['Lào Cai', 22.48, 103.97, 6.2], ['Cà Mau', 9.18, 105.15, 6.2], ['Quy Nhơn', 13.77, 109.22, 6.2], ['Đà Lạt', 11.94, 108.44, 6.2], ['Côn Đảo', 8.69, 106.6, 6.2],
 ].map(([name, lat, lon, from, kind]) => ({ name, from, kind, ...project({ lat, lon }) }));
 
@@ -88,8 +89,8 @@ export function draw(canvas, { view, layer, tiles, outline, regions, spots, call
     if (!free(b)) return; used.push(b);
     c.strokeStyle = sky ? 'rgba(6,22,29,.9)' : 'rgba(255,255,255,.92)'; c.lineWidth = 3.5; c.lineJoin = 'round'; c.strokeText(name, x, y); c.fillStyle = color ?? (sky ? '#fff' : '#13232b'); c.fillText(name, x, y);
   };
-  // Hai nút phóng ở góc trên phải: không đặt chữ vào đó.
-  used.push([w - 62, 0, w, 112]);
+  // Hai nút phóng ở góc trên phải, nút chọn nơi ở góc dưới trái: không đặt chữ vào đó.
+  used.push([w - 62, 0, w, 112], [0, h - 60, Math.min(w * 0.6, 230), h]);
   // Tên biển đảo luôn có mặt, nên đặt trước mọi chữ khác.
   const isle = (n) => { const [x, y] = at(n); for (const dy of [0, 16, -16]) { const k = used.length; text(n.name, x, y + dy, `700 13px ${FONT}`); if (used.length > k) break; } };
   const isles = NAMES.filter((n) => n.kind === 'isle'); const called = (n) => calls.some((k) => k.name === n.name); for (const n of isles) if (!called(n)) isle(n);
@@ -103,7 +104,7 @@ export function draw(canvas, { view, layer, tiles, outline, regions, spots, call
   marks.splice(0, marks.length, ...kept.reverse());
   for (const m of marks) used.push([m.x - 9, m.y - 9, m.x + 9, m.y + 9]);
   if (me) { const [x, y] = at(project(me)); used.push([x - 11, y - 31, x + 11, y]); }
-  const eyes = storms.map((p) => { const [x, y] = at(project(p)); used.push([x - 14, y - 14, x + 14, y + 14]); for (const dy of [24, -24]) { const k = used.length; text(`Bão ${p.name}`, x, y + dy, `700 14px ${FONT}`); if (used.length > k) break; } return [x, y]; });
+  const eyes = storms.map((p) => { const [x, y] = at(project(p)); used.push([x - 14, y - 14, x + 14, y + 14]); for (const dy of [24, -24]) { const k = used.length; text(say(`Bão ${p.name}`, `Storm ${p.name}`), x, y + dy, `700 14px ${FONT}`); if (used.length > k) break; } return [x, y]; });
   const callouts = [];
   // Ô chữ phải nằm gần dấu của nó. Không đủ chỗ cho cả câu thì chỉ ghi tên; vẫn không đủ thì thôi.
   for (const k of [...calls].sort((a, b) => isles.some((n) => n.name === b.name) - isles.some((n) => n.name === a.name))) {

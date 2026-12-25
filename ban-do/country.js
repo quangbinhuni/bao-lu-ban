@@ -1,19 +1,20 @@
 // Màn hình đầu: bản đồ Việt Nam tả tình hình lúc này, tờ tin của từng vùng, và lớp ảnh vệ tinh.
 import { around, inline } from './places.js';
-import { HAZARDS, LEVELS, advice } from './risk.js';
+import { join, t } from './lang.js';
+import { hazardName, levelName, advice } from './risk.js';
 import { HOME, clamp, draw, fit, project, readOutline, tileStore, unproject } from './vnmap.js';
 import { cloud, daylight, fires, frames, radar, radarTime } from './sky.js';
 import { causes, hotspots, ranked, regions, samples, summary } from './hot.js';
 import { riversAt, seasAt, weatherAt } from './sources.js';
-import { ago, clock, dayText, when } from './time.js';
+import { ago, dayText, moment, when } from './time.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE; const $ = (id) => document.getElementById(id);
-const LAYERS = { now: 'Tình hình', sky: 'Ảnh vệ tinh' };
-const KINDS = { storm: 'Mây dông', day: 'Ảnh ban ngày', radar: 'Mặt đất' };
+const LAYERS = { now: t('Tình hình', 'Warnings'), sky: t('Vệ tinh', 'Satellite') };
+const KINDS = { storm: t('Mây dông', 'Storm clouds'), day: t('Ban ngày', 'Daylight'), radar: t('Mặt đất', 'Ground') };
 /** Tên ngắn để ghi ngay trên bản đồ. */
-const SHORT = { slide: 'Sạt lở, lũ quét', river: 'Nước sông lên', rain: 'Mưa to', wind: 'Gió mạnh', sea: 'Sóng lớn', storm: 'Bão', quake: 'Động đất' };
-const WORD = ['chưa thấy nguy hiểm', 'chú ý', 'nguy hiểm', 'rất nguy hiểm'];
-const UNTIL = { slide: (w) => `Tới khoảng ${when(w.at + 6 * HOUR)}.`, river: () => 'Trong ba ngày tới.', rain: () => 'Tính cả 24 giờ qua và 24 giờ tới.', wind: () => 'Trong 24 giờ tới.', sea: () => 'Trong 24 giờ tới.', storm: () => 'Theo vị trí bão lúc này.', quake: () => 'Trong 24 giờ qua.' };
+const SHORT = { slide: t('Sạt lở, lũ quét', 'Landslide, flash flood'), river: t('Nước sông lên', 'River rising'), rain: t('Mưa to', 'Heavy rain'), wind: t('Gió mạnh', 'Strong wind'), sea: t('Sóng lớn', 'High waves'), storm: t('Bão', 'Storm'), quake: t('Động đất', 'Earthquake') };
+const WORD = [0, 1, 2, 3].map((n) => levelName(n).toLowerCase());
+const UNTIL = { slide: (w) => t(`Tới khoảng ${when(w.at + 6 * HOUR)}.`, `Until about ${when(w.at + 6 * HOUR)}.`), river: () => t('Trong ba ngày tới.', 'Over the next three days.'), rain: () => t('Tính cả 24 giờ qua và 24 giờ tới.', 'Counting the past 24 hours and the next 24.'), wind: () => t('Trong 24 giờ tới.', 'Over the next 24 hours.'), sea: () => t('Trong 24 giờ tới.', 'Over the next 24 hours.'), storm: () => t('Theo vị trí bão lúc này.', 'Based on where the storm is now.'), quake: () => t('Trong 24 giờ qua.', 'In the past 24 hours.') };
 
 /** app: { el, seg, file, memory, getList, shared, failed, current, choose, openPlace } */
 export function country(app) {
@@ -33,14 +34,14 @@ export function country(app) {
   function layer() {
     if (!sky()) return null;
     if (kind === 'radar') return earth && view.z >= 7.4 ? earth : null;
-    const t = shot(); return t ? cloud(t, kind) : null;
+    const s = shot(); return s ? cloud(s, kind) : null;
   }
   function tape() {
-    const t = shot();
-    if (kind === 'radar') return earthBad ? 'Không mở được ảnh mặt đất' : view.z < 7.4 ? 'Phóng to vào một vùng để xem ảnh mặt đất' : earthAt === null ? 'Đang tìm giờ chụp' : earthAt ? `Giữa khung chụp lúc ${clock(earthAt)} ngày ${dayText(earthAt)}, ${ago(earthAt)}` : 'Hai tuần nay chưa có ảnh ở giữa khung';
-    if (!t) return shotsBad ? 'Không lấy được ảnh mây' : kind === 'day' && shots.length ? 'Chưa có ảnh ban ngày' : 'Đang lấy ảnh mây';
-    const late = Date.now() - t.at > HOUR && kind === 'storm' && !film;
-    return `${kind === 'day' ? 'Ảnh ban ngày' : 'Mây'} lúc ${when(t.at)}, ${ago(t.at)}${late ? '. Ảnh đang chậm' : ''}`;
+    const s = shot();
+    if (kind === 'radar') return earthBad ? t('Không mở được ảnh mặt đất', 'The ground image did not open') : view.z < 7.4 ? t('Phóng to vào một vùng để xem ảnh mặt đất', 'Zoom in to an area to see the ground') : earthAt === null ? t('Đang tìm giờ chụp', 'Finding when it was taken') : earthAt ? t(`Giữa khung chụp lúc ${moment(earthAt)}, ${ago(earthAt)}`, `Centre taken ${moment(earthAt)}, ${ago(earthAt)}`) : t('Hai tuần nay chưa có ảnh ở giữa khung', 'No image of the centre in the past two weeks');
+    if (!s) return shotsBad ? t('Không lấy được ảnh mây', 'Cloud images did not load') : kind === 'day' && shots.length ? t('Chưa có ảnh ban ngày', 'No daylight image yet') : t('Đang lấy ảnh mây', 'Loading cloud images');
+    const late = Date.now() - s.at > HOUR && kind === 'storm' && !film; const time = `${when(s.at)}, ${ago(s.at)}`;
+    return `${kind === 'day' ? t(`Ảnh ban ngày lúc ${time}`, `Daylight image, ${time}`) : t(`Mây lúc ${time}`, `Clouds at ${time}`)}${late ? t('. Ảnh đang chậm', '. Images are running late') : ''}`;
   }
   /** Tối đa bốn nơi nặng nhất được ghi chữ trên bản đồ; toàn mức Chú ý thì ba. */
   const calls = () => { if (!map || view.z >= 7.3) return []; const top = ranked(map); return top.slice(0, top[0]?.level > 1 ? 4 : 3).map((r) => ({ key: r.key, place: r.lead, name: r.name, level: r.level, text: `${SHORT[r.why[0].kind]}: ${WORD[r.level]}` })); };
@@ -48,8 +49,8 @@ export function country(app) {
     if (!started) return;
     keep();
     info = draw(canvas, { view, layer: layer(), tiles, outline, regions: map, spots: hot.spots, calls: calls(), islands, storms: (app.shared().storms?.data ?? []).filter((s) => s.lat > 0 && s.lat < 32 && s.lon > 95 && s.lon < 135), me: app.current(), places: list, fire }) ?? info;
-    const t = $('sky-tape'); t.hidden = !sky(); if (sky()) t.textContent = tape();
-    t.classList.toggle('wait', info.want > 0 && info.have + info.bad < info.want);
+    const bar = $('sky-tape'); bar.hidden = !sky(); if (sky()) bar.textContent = tape();
+    bar.classList.toggle('wait', info.want > 0 && info.have + info.bad < info.want);
   }
 
   // ---------- Lớp ảnh vệ tinh, tắt khi mới vào ----------
@@ -66,14 +67,18 @@ export function country(app) {
     still = setTimeout(async () => { const p = unproject(view); try { earthAt = (await radarTime(p)) ?? false; } catch { earthAt = false; } paint(); }, 500);
   }
   function setLayer(k) {
-    stop(); layerName = k; seg($('layers'), { ...LAYERS, flood: 'Nước dâng' }, k, (x) => (x === 'flood' ? $('flood').scrollIntoView({ behavior: 'smooth' }) : setLayer(x)));
+    stop(); layerName = k; seg($('layers'), LAYERS, k, setLayer);
     $('sky-box').hidden = !sky(); $('legend-now').hidden = sky();
     if (sky()) setKind(kind); else paint();
   }
   function setKind(k) {
     stop(); kind = k; seg($('sky-kinds'), KINDS, kind, setKind);
     $('sky-play').hidden = kind !== 'storm';
-    $('sky-help').textContent = { storm: 'Chỗ xanh, vàng, đỏ là đỉnh mây rất cao, dễ có mưa dông. Mười phút có một ảnh mới, xem được cả ban đêm. Nguồn: vệ tinh Himawari-9, Cơ quan Khí tượng Nhật Bản.', day: 'Nhìn như mắt thường từ trên cao. Ban đêm thì hiện ảnh cuối buổi chiều. Nguồn: vệ tinh Himawari-9, Cơ quan Khí tượng Nhật Bản.', radar: 'Vệ tinh nhìn xuyên mây; chỗ tối thường là mặt nước. Mỗi nơi vài ngày mới có một ảnh, nên đây không phải lúc này. Nguồn: Sentinel-1 của Copernicus, qua Microsoft Planetary Computer.' }[kind];
+    $('sky-help').textContent = {
+      storm: t('Chỗ xanh, vàng, đỏ là đỉnh mây rất cao, dễ có mưa dông. Mười phút có một ảnh mới, xem được cả ban đêm. Nguồn: vệ tinh Himawari-9, Cơ quan Khí tượng Nhật Bản.', 'Blue, yellow and red mark very high cloud tops, where thunderstorms are likely. A new image comes every ten minutes, day and night. Source: Himawari-9, Japan Meteorological Agency.'),
+      day: t('Nhìn như mắt thường từ trên cao. Ban đêm thì hiện ảnh cuối buổi chiều. Nguồn: vệ tinh Himawari-9, Cơ quan Khí tượng Nhật Bản.', 'What the eye would see from above. At night you see the last afternoon image. Source: Himawari-9, Japan Meteorological Agency.'),
+      radar: t('Vệ tinh nhìn xuyên mây; chỗ tối thường là mặt nước. Mỗi nơi vài ngày mới có một ảnh, nên đây không phải lúc này. Nguồn: Sentinel-1 của Copernicus, qua Microsoft Planetary Computer.', 'Radar sees through clouds; dark areas are usually water. Each place gets an image only every few days, so this is not live. Source: Copernicus Sentinel-1, through Microsoft Planetary Computer.'),
+    }[kind];
     if (kind === 'radar') { if (view.z < 9) view = { ...project(app.current()), z: 9.5 }; loadEarth(); } else loadShots();
     paint();
   }
@@ -81,22 +86,22 @@ export function country(app) {
   function play() {
     if (film) { stop(); paint(); return; }
     const last = shots.at(-1); if (!last) return;
-    const run = shots.filter((t) => last.at - t.at <= 3 * HOUR && (last.at - t.at) % (30 * MINUTE) === 0); if (run.length < 2) return;
-    let i = 0; let waited = 0; film = { now: run[0], timer: 0 }; $('sky-play').textContent = 'Dừng';
+    const run = shots.filter((s) => last.at - s.at <= 3 * HOUR && (last.at - s.at) % (30 * MINUTE) === 0); if (run.length < 2) return;
+    let i = 0; let waited = 0; film = { now: run[0], timer: 0 }; $('sky-play').textContent = t('Dừng', 'Stop');
     const step = () => {
       if (info.have + info.bad < info.want && waited < 8) { waited++; paint(); return; }
       waited = 0; if (i === run.length - 1) { stop(); paint(); return; } film.now = run[++i]; paint();
     };
     paint(); film.timer = setInterval(step, 700);
   }
-  function stop() { if (film) clearInterval(film.timer); film = null; $('sky-play').textContent = 'Xem mây ba giờ qua'; }
+  function stop() { if (film) clearInterval(film.timer); film = null; $('sky-play').textContent = t('Xem mây ba giờ qua', 'Play the past three hours'); }
   $('sky-play').onclick = play;
   $('sky-fire').onchange = (e) => {
     const note = $('fire-note'); if (!e.target.checked) { fire = null; note.textContent = ''; paint(); return; }
     // Trước 14 giờ vệ tinh chưa bay qua đủ, lấy ngày hôm trước.
-    const mine = fire = { ...fires(Date.now() - 7 * HOUR, project), img: new Image(), ok: false }; note.textContent = 'Đang lấy điểm cháy.';
-    mine.img.onload = () => { if (fire !== mine) return; mine.ok = true; note.textContent = `Chấm đỏ nhỏ là chỗ nóng vệ tinh thấy ngày ${mine.day.split('-').reverse().join('/')}: cháy rừng, đốt rẫy hoặc nhà máy. Nguồn: NASA.`; paint(); };
-    mine.img.onerror = () => { if (fire === mine) note.textContent = 'Không lấy được điểm cháy.'; };
+    const mine = fire = { ...fires(Date.now() - 7 * HOUR, project), img: new Image(), ok: false }; note.textContent = t('Đang lấy điểm cháy.', 'Loading fire spots.');
+    mine.img.onload = () => { if (fire !== mine) return; mine.ok = true; const d = dayText(Date.parse(mine.day)); note.textContent = t(`Chấm đỏ nhỏ là chỗ nóng vệ tinh thấy ngày ${d}: cháy rừng, đốt rẫy hoặc nhà máy. Nguồn: NASA.`, `Small red dots are hot spots seen on ${d}: forest fires, field burning or factories. Source: NASA.`); paint(); };
+    mine.img.onerror = () => { if (fire === mine) note.textContent = t('Không lấy được điểm cháy.', 'Fire spots did not load.'); };
     mine.img.src = mine.url;
   };
 
@@ -119,33 +124,33 @@ export function country(app) {
   /** Còn nguồn đang trên đường về thì chưa kết luận là an toàn hay thiếu số liệu. */
   const busy = () => { const s = app.shared(); const f = app.failed(); return ['official', 'storms', 'quakes'].some((k) => !s[k] && !f[k]) || ['weather', 'rivers', 'seas'].some((k) => !own[k] && !tried[k]); };
   function say() {
-    if (listBad) { $('now').textContent = 'Chưa tải được bản đồ tình hình.'; $('now-sub').textContent = 'Kiểm tra mạng rồi mở lại trang. Cần cứu thì gọi 112.'; return; }
+    if (listBad) { $('now').textContent = t('Chưa tải được bản đồ tình hình.', 'The warning map did not load.'); $('now-sub').textContent = t('Kiểm tra mạng rồi mở lại trang. Cần cứu thì gọi 112.', 'Check your connection and reopen the page. If you need rescue, call 112.'); return; }
     const some = map && ranked(map).length;
-    if (!map || (busy() && !some)) { $('now').textContent = 'Đang xem tình hình cả nước'; $('now-sub').textContent = ''; return; }
-    $('now').textContent = summary(map, hot.gaps);
+    if (!map || (busy() && !some)) { $('now').textContent = t('Đang xem tình hình cả nước', 'Checking all of Vietnam'); $('now-sub').textContent = t('Đang lấy số liệu.', 'Loading data.'); return; }
+    const [, first, rest] = /^(.*?\.)(?:\s(.*))?$/.exec(summary(map, hot.gaps)); $('now').textContent = first;
     const s = app.shared(); const times = [s.official, s.storms, s.quakes, own.weather, own.rivers].filter(Boolean).map((x) => x.at);
-    $('now-sub').textContent = `${times.length ? `Số liệu lúc ${when(Math.max(...times))}.` : ''}${busy() ? ' Còn đang lấy thêm.' : hot.gaps.length ? ` Đang thiếu ${hot.gaps.join('; ')}.` : ''}`;
+    $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}`;
   }
-  const badge = (level) => el('strong', { className: `word w${level ?? 'x'}`, textContent: level == null ? 'Chưa đủ số liệu' : LEVELS[level] });
+  const badge = (level) => el('strong', { className: `word w${level ?? 'x'}`, textContent: level == null ? t('Chưa đủ số liệu', 'Not enough data') : levelName(level) });
   let more = false;
   function listHot() {
-    const l = ranked(map); $('hot-title').textContent = l.length ? `${l.length} nơi cần để ý` : 'Các nơi cần để ý';
+    const l = ranked(map); $('hot-title').textContent = l.length ? t(`${l.length} nơi cần để ý`, `${l.length} ${l.length > 1 ? 'places' : 'place'} to watch`) : t('Các nơi cần để ý', 'Places to watch');
     $('hots').replaceChildren(...(l.length ? (more ? l : l.slice(0, 6)).map((r) => el('button', { type: 'button', className: 'hot', onclick: () => open(r.key) }, badge(r.level), el('span', {}, el('b', { textContent: r.name }), el('span', { className: 'why', textContent: causes(r).slice(0, 3).map((w) => w.text).join(' ') }))))
-      : [el('p', { textContent: busy() ? 'Đang lấy số liệu.' : hot.gaps.length ? 'Chưa đủ số liệu để nói có nơi nào nguy hiểm hay không.' : 'Lúc này chưa có nơi nào.' })]), ...(l.length > 6 && !more ? [el('button', { type: 'button', className: 'plain', textContent: `Xem cả ${l.length} nơi`, onclick: () => { more = true; listHot(); } })] : []));
+      : [el('p', { textContent: busy() ? t('Đang lấy số liệu.', 'Loading data.') : hot.gaps.length ? t('Chưa đủ số liệu để nói có nơi nào nguy hiểm hay không.', 'Not enough data to say whether anywhere is dangerous.') : t('Lúc này chưa có nơi nào.', 'None right now.') })]), ...(l.length > 6 && !more ? [el('button', { type: 'button', className: 'plain', textContent: t(`Xem cả ${l.length} nơi`, `See all ${l.length} places`), onclick: () => { more = true; listHot(); } })] : []));
   }
 
   // ---------- Tờ tin của một vùng ----------
   function open(key, touched = null) {
     const r = map?.get(key); const name = r?.name ?? outline?.provinces.find((p) => p.key === key)?.name; if (!name) return;
     $('sheet-h').textContent = name;
-    const places = (w) => { const n = w.places.map(inline); return r.island ? '' : n.length > 6 ? `Ở ${n.slice(0, 6).join(', ')} và ${n.length - 6} xã khác.` : `Ở ${n.join(', ')}.`; };
-    const parts = r?.level > 0 ? r.why.map((w) => el('section', { className: `part p${w.level}` }, el('h3', {}, `${HAZARDS[w.kind]}: ${WORD[w.level]}`),
+    const places = (w) => { const n = w.places.map(inline); return r.island ? '' : n.length > 6 ? t(`Ở ${n.slice(0, 6).join(', ')} và ${n.length - 6} xã khác.`, `In ${n.slice(0, 6).join(', ')} and ${n.length - 6} more communes.`) : t(`Ở ${n.join(', ')}.`, `In ${join(n)}.`); };
+    const parts = r?.level > 0 ? r.why.map((w) => el('section', { className: `part p${w.level}` }, el('h3', {}, `${hazardName(w.kind)}: ${WORD[w.level]}`),
       el('p', { textContent: `${w.text} ${places(w)} ${UNTIL[w.kind](w)}` }), el('p', { className: 'todo', textContent: advice(w.kind, w.level) }),
-      el('p', { className: 'small', textContent: `${w.official ? 'Cảnh báo chính thức của cơ quan khí tượng thủy văn quốc gia' : 'Ước tính của ứng dụng'}, ${when(w.at)}.` })))
-      : [el('p', { textContent: !r ? 'Đang lấy số liệu.' : r.level === 0 ? 'Các nguồn đang theo dõi chưa thấy gì nguy hiểm ở đây. Mưa, gió, nước sông chỉ đọc ở vài nơi mỗi tỉnh, nên hãy mở đúng xã của mình để xem kỹ hơn.' : `Chưa kết luận được vì đang thiếu số liệu ${hot.gaps.join('; ')}. Hãy nhìn trời, nhìn nước và nghe loa của xã.` })];
+      el('p', { className: 'small', textContent: `${w.official ? t('Cảnh báo chính thức của cơ quan khí tượng thủy văn quốc gia', 'Official warning from the national weather service') : t('Ước tính của ứng dụng', 'Estimate by this app')}, ${when(w.at)}.` })))
+      : [el('p', { textContent: !r ? t('Đang lấy số liệu.', 'Loading data.') : r.level === 0 ? t('Các nguồn đang theo dõi chưa thấy gì nguy hiểm ở đây. Mưa, gió, nước sông chỉ đọc ở vài nơi mỗi tỉnh, nên hãy mở đúng xã của mình để xem kỹ hơn.', 'No source sees danger here. Rain, wind and rivers are read at only a few points per province, so open your own commune for a closer look.') : t(`Chưa kết luận được vì đang thiếu số liệu ${hot.gaps.join('; ')}. Hãy nhìn trời, nhìn nước và nghe loa của xã.`, `No conclusion yet: data is missing for ${hot.gaps.join('; ')}. Watch the sky and the water, and listen to the commune loudspeakers.`) })];
     const go = (p, text) => el('button', { type: 'button', className: 'wide', textContent: text, onclick: () => { $('sheet').close(); app.choose(p); } });
     const lead = r?.island ?? touched ?? r?.lead;
-    $('sheet-body').replaceChildren(badge(r ? r.level : null), ...parts, ...(lead ? [go(lead, `Xem kỹ ${inline(lead)}`)] : []), ...(r?.island ? [] : [el('button', { type: 'button', className: 'plain full', textContent: `Chọn xã khác ở ${name}`, onclick: () => { $('sheet').close(); app.openPlace(key); } })]));
+    $('sheet-body').replaceChildren(badge(r ? r.level : null), ...parts, ...(lead ? [go(lead, t(`Xem kỹ ${inline(lead)}`, `See ${inline(lead)}`))] : []), ...(r?.island ? [] : [el('button', { type: 'button', className: 'plain full', textContent: t(`Chọn xã khác ở ${name}`, `Choose another commune in ${name}`), onclick: () => { $('sheet').close(); app.openPlace(key); } })]));
     $('sheet').showModal(); $('sheet').scrollTop = 0;
   }
 
