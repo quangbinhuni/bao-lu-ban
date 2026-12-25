@@ -1,15 +1,16 @@
 // Màn hình đầu: bản đồ Việt Nam tả tình hình lúc này, tờ tin của từng vùng, và lớp ảnh vệ tinh.
-import { around, inline } from './places.js';
+import { around, fullName, inline } from './places.js';
 import { join, t } from './lang.js';
 import { hazardName, levelName, advice } from './risk.js';
 import { HOME, clamp, draw, fit, project, readOutline, tileStore, unproject } from './vnmap.js';
 import { cloud, daylight, fires, frames, radar, radarTime } from './sky.js';
 import { causes, hotspots, ranked, regions, samples, summary } from './hot.js';
 import { riversAt, seasAt, weatherAt } from './sources.js';
+import { CAUTION, FAR, pointText, probe, proneLayer, shareText } from './prone.js';
 import { ago, dayText, moment, when } from './time.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE; const $ = (id) => document.getElementById(id);
-const LAYERS = { now: t('Tình hình', 'Warnings'), sky: t('Vệ tinh', 'Satellite') };
+const LAYERS = { now: t('Tình hình', 'Warnings'), sky: t('Vệ tinh', 'Satellite'), prone: t('Dễ ngập', 'Flood-prone') };
 const KINDS = { storm: t('Mây dông', 'Storm clouds'), day: t('Ban ngày', 'Daylight'), radar: t('Mặt đất', 'Ground') };
 /** Tên ngắn để ghi ngay trên bản đồ. */
 const SHORT = { slide: t('Sạt lở, lũ quét', 'Landslide, flash flood'), river: t('Nước sông lên', 'River rising'), rain: t('Mưa to', 'Heavy rain'), wind: t('Gió mạnh', 'Strong wind'), sea: t('Sóng lớn', 'High waves'), storm: t('Bão', 'Storm'), quake: t('Động đất', 'Earthquake') };
@@ -22,12 +23,14 @@ export function country(app) {
   let layerName = 'now'; let kind = 'storm'; let list = null; let listBad = false; let outline = null; let started = false; let asked = false;
   let view = { ...HOME, z: 0 }; let shots = []; let shotsAt = 0; let shotsBad = false; let film = null; let still = null;
   let earth = null; let earthBad = false; let earthAt = null; let fire = null;
+  let low = null; let lowJob = null; // vùng dễ ngập: danh sách ô ảnh và phần trăm đất của từng xã
   const own = {}; let hot = { spots: [], gaps: [] }; let map = null; let info = {}; let islands = [];
   const tiles = tileStore(() => paint());
 
   const size = () => [canvas.clientWidth || 340, canvas.clientHeight || 374];
   const sky = () => layerName === 'sky';
-  const maxZoom = () => (sky() && kind === 'radar' ? 13 : 9.5);
+  const prone = () => layerName === 'prone';
+  const maxZoom = () => (sky() && kind === 'radar' ? 13 : prone() ? 11.5 : 9.5);
   const free = () => view.z > fit(...size()) + 0.05;
   const keep = () => { view = clamp(view, ...size(), maxZoom()); canvas.style.touchAction = free() ? 'none' : 'pan-y'; };
   const shot = () => film?.now ?? (kind === 'day' ? daylight(shots).at(-1) : shots.at(-1));
@@ -48,8 +51,9 @@ export function country(app) {
   function paint() {
     if (!started) return;
     keep();
-    info = draw(canvas, { view, layer: layer(), tiles, outline, regions: map, spots: hot.spots, calls: calls(), islands, storms: (app.shared().storms?.data ?? []).filter((s) => s.lat > 0 && s.lat < 32 && s.lon > 95 && s.lon < 135), me: app.current(), places: list, fire }) ?? info;
-    const bar = $('sky-tape'); bar.hidden = !sky(); if (sky()) bar.textContent = tape();
+    const plain = prone();
+    info = draw(canvas, { view, layer: layer(), prone: plain && low ? proneLayer(low, view.z) : null, tiles, outline, regions: plain ? null : map, spots: plain ? [] : hot.spots, calls: plain ? [] : calls(), islands: plain ? [] : islands, storms: plain ? [] : (app.shared().storms?.data ?? []).filter((s) => s.lat > 0 && s.lat < 32 && s.lon > 95 && s.lon < 135), me: app.current(), places: list, fire }) ?? info;
+    const bar = $('sky-tape'); bar.hidden = layerName === 'now'; if (sky()) bar.textContent = tape(); if (plain) bar.textContent = !low ? (lowJob ? t('Đang mở bản đồ vùng dễ ngập', 'Opening the flood-prone map') : t('Không mở được bản đồ vùng dễ ngập', 'The flood-prone map did not open')) : t('Nơi nước lũ có thể tới, không phải tình hình lúc này', 'Where floods can reach, not the situation now');
     bar.classList.toggle('wait', info.want > 0 && info.have + info.bad < info.want);
   }
 
@@ -68,8 +72,8 @@ export function country(app) {
   }
   function setLayer(k) {
     stop(); layerName = k; seg($('layers'), LAYERS, k, setLayer);
-    $('sky-box').hidden = !sky(); $('legend-now').hidden = sky();
-    if (sky()) setKind(kind); else paint();
+    $('sky-box').hidden = !sky(); $('legend-now').hidden = layerName !== 'now'; $('prone-box').hidden = !prone(); $('tap-now').hidden = layerName !== 'now';
+    if (sky()) setKind(kind); else { if (prone()) loadLow(); paint(); }
   }
   function setKind(k) {
     stop(); kind = k; seg($('sky-kinds'), KINDS, kind, setKind);
@@ -154,6 +158,21 @@ export function country(app) {
     $('sheet').showModal(); $('sheet').scrollTop = 0;
   }
 
+  // ---------- Vùng dễ ngập ----------
+  const loadLow = () => (low ? Promise.resolve(low) : (lowJob ??= app.file('maps/ngap/xa.json').then((r) => r.json()).then((r) => { low = r; paint(); return r; }).catch(() => { lowJob = null; paint(); return null; })));
+  /** Tờ tin của một điểm trên lớp vùng dễ ngập: điểm đó, rồi tới cả xã. */
+  async function openLow(p) {
+    const point = unproject(p); $('sheet-h').textContent = t('Vùng dễ ngập', 'Flood-prone area'); $('sheet-body').replaceChildren(el('p', { textContent: t('Đang đọc bản đồ.', 'Reading the map.') })); $('sheet').showModal(); $('sheet').scrollTop = 0;
+    const data = await loadLow(); const [c, found] = await Promise.all([data ? probe(data, p) : -1, app.locate(point).catch(() => null)]); if (!$('sheet').open) return;
+    const at = found?.place; if (at) $('sheet-h').textContent = fullName(at);
+    $('sheet-body').replaceChildren(...(found ? [el('section', { className: `part low${c >= 6 ? 3 : c >= 3 ? 2 : c === 2 ? 1 : 0}` }, el('h3', { textContent: t('Chỗ vừa chạm', 'The spot you tapped') }), el('p', { textContent: at.far ? FAR() : pointText(c) })),
+      ...(at.far ? [] : [el('p', { textContent: shareText(inline(at), data?.share[at.id]) })]), ...(at.far ? [] : [el('p', { className: 'small', textContent: CAUTION() })]),
+      el('button', { type: 'button', className: 'wide', textContent: t(`Xem mức nguy hiểm ở ${inline(at)}`, `See the danger level in ${inline(at)}`), onclick: () => { $('sheet').close(); app.choose(at); } })]
+      : [el('p', { textContent: t('Hãy chạm vào đất liền Việt Nam.', 'Tap on mainland Vietnam.') })]));
+  }
+  /** Mở lớp vùng dễ ngập ngay tại một xã. */
+  function showLow(p) { setLayer('prone'); view = { ...project(p), z: 10 }; paint(); $('country').scrollIntoView({ behavior: 'smooth' }); }
+
   // ---------- Kéo, phóng, chạm ----------
   const fingers = new Map(); let grab = null;
   const spot = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -174,6 +193,7 @@ export function country(app) {
   };
   canvas.onpointerup = lift; canvas.onpointercancel = lift;
   function tap(p) {
+    if (prone()) { openLow(world(p)); return; }
     const hit = info.pick?.(p); if (!hit) return;
     const near = !hit.place && list && view.z >= 7 ? around(list, unproject(world(p)), 1)[0] : null;
     const key = hit.key ?? (hit.place.type === 2 ? hit.place.id : hit.place.pcode);
@@ -192,5 +212,5 @@ export function country(app) {
     count();
     await Promise.all([pull('weather', HOUR, weatherAt), pull('rivers', 3 * HOUR, riversAt), pull('seas', 3 * HOUR, seasAt)]);
   }
-  return { refresh, count, paint };
+  return { refresh, count, paint, showLow, share: async (p) => { const d = await loadLow(); return d ? shareText(inline(p), d.share[p.id]) : ''; } };
 }

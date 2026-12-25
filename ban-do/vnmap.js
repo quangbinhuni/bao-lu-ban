@@ -54,7 +54,7 @@ const MARK = ['', '!', '!!', '!!!'];
 function stripes(c) { const p = document.createElement('canvas'); p.width = 8; p.height = 8; const x = p.getContext('2d'); x.fillStyle = '#d3dadd'; x.fillRect(0, 0, 8, 8); x.strokeStyle = '#7d8b92'; x.lineWidth = 2; x.beginPath(); x.moveTo(-2, 10); x.lineTo(10, -2); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6); x.stroke(); return c.createPattern(p, 'repeat'); }
 
 /** regions: Map vùng, null khi còn đang tải. calls: các vùng cần ghi chữ ngay trên bản đồ, nặng nhất trước. */
-export function draw(canvas, { view, layer, tiles, outline, regions, spots, calls, storms, islands, me, places, fire }) {
+export function draw(canvas, { view, layer, prone, tiles, outline, regions, spots, calls, storms, islands, me, places, fire }) {
   const w = canvas.clientWidth; const h = canvas.clientHeight; if (!w || !h) return null;
   const u = Math.min(2, devicePixelRatio || 1);
   if (canvas.width !== Math.round(w * u) || canvas.height !== Math.round(h * u)) { canvas.width = Math.round(w * u); canvas.height = Math.round(h * u); }
@@ -72,11 +72,12 @@ export function draw(canvas, { view, layer, tiles, outline, regions, spots, call
   }
   if (outline) {
     if (!sky) { world(); c.fillStyle = '#eceae3'; c.fill(outline.land, 'evenodd'); }
-    const hatch = sky ? null : stripes(c); if (hatch) hatch.setTransform(new DOMMatrix([1 / s, 0, 0, 1 / s, 0, 0]));
+    if (prone) { world(); c.fillStyle = '#fbfaf6'; for (const p of outline.provinces) c.fill(p.path, 'evenodd'); flat(); c.imageSmoothingEnabled = view.z < 9; RASTER(view, w, h, prone.z, (x, y, px, py, size) => { const url = prone.url(x, y); if (!url) return; const t = tiles(url); want++; if (t.ok) { have++; c.drawImage(t.img, px, py, size + 0.4, size + 0.4); } else if (t.bad) bad++; }); }
+    const hatch = sky || prone ? null : stripes(c); if (hatch) hatch.setTransform(new DOMMatrix([1 / s, 0, 0, 1 / s, 0, 0]));
     for (const p of outline.provinces) {
       const r = regions?.get(p.key); world(); c.lineJoin = 'round';
-      if (!sky) { c.fillStyle = !regions ? WAIT : r?.level == null ? hatch : FILL[r.level]; c.fill(p.path, 'evenodd'); }
-      c.strokeStyle = sky ? 'rgba(0,0,0,.45)' : '#fff'; c.lineWidth = line(sky ? 2.6 : 1.2); c.stroke(p.path);
+      if (!sky && !prone) { c.fillStyle = !regions ? WAIT : r?.level == null ? hatch : FILL[r.level]; c.fill(p.path, 'evenodd'); }
+      c.strokeStyle = sky ? 'rgba(0,0,0,.45)' : prone ? '#5b6f7a' : '#fff'; c.lineWidth = line(sky ? 2.6 : prone ? 0.8 : 1.2); c.stroke(p.path);
       if (sky) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = line(1); c.stroke(p.path); }
     }
     flat();
