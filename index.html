@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Báo lũ bản</title>
+<meta name="claude:search" content="A tool that reads a Vietnamese flash-flood and landslide bulletin and drafts a short message for one commune. A person picks a sample bulletin or pastes one, chooses a commune, edits the draft, sees eight checks against the source, and approves it. Deep river-blue header, three working columns, Vietnamese and English.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Báo lũ bản</h1>
+    <div class="lang" role="group" aria-label="Ngôn ngữ / Language">
+      <button id="vi" type="button">Tiếng Việt</button><button id="en" type="button">English</button>
+    </div>
+  </div>
+  <p class="lead" data-t="lead"></p>
+  <p class="status" data-t="status"></p>
+  <svg viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="M0 70 150 30 290 66 430 14 600 62 760 24 930 68 1080 34 1200 60V120H0Z"/><path class="near" d="M0 92 190 58 360 94 560 50 740 92 960 60 1200 96V120H0Z"/></svg>
+</header>
+<main>
+  <section>
+    <h2 data-t="h1"></h2>
+    <div id="samples" class="row" role="group"></div>
+    <label for="bulletin" data-t="paste"></label>
+    <textarea id="bulletin" rows="17" spellcheck="false"></textarea>
+  </section>
+  <section>
+    <h2 data-t="h2"></h2>
+    <div id="problems" role="status"></div>
+    <div id="read">
+      <label for="commune" data-t="commune"></label>
+      <select id="commune"></select>
+      <p class="level"><b id="level"></b><span id="where"></span></p>
+      <dl id="facts"></dl>
+    </div>
+  </section>
+  <section>
+    <h2 data-t="h3"></h2>
+    <div id="write">
+      <label for="draft" data-t="draft"></label>
+      <textarea id="draft" rows="8"></textarea>
+      <p class="hint" data-t="try"></p>
+      <div id="mistakes" class="row" role="group"></div>
+      <ul id="checks" aria-live="polite"></ul>
+      <label for="reviewer" data-t="reviewer"></label>
+      <input id="reviewer" autocomplete="off">
+      <button id="approve" type="button" data-t="approve"></button>
+      <p id="result" role="status"></p>
+    </div>
+    <p id="wait" data-t="wait"></p>
+  </section>
+</main>
+<footer><p data-t="foot"></p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
