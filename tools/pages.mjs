@@ -52,7 +52,7 @@ ${zoom('sky')}
 <button id="place" type="button" aria-haspopup="dialog"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg><span class="sr">${T('Đổi nơi xem, đang là ', 'Change place, now ')}</span><span id="place-name">Đồng Hới</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
 </div>
 <div id="invite" class="invite" role="status"><p>${T('Đang xem Đồng Hới. Bật vị trí để xem đúng nơi mình và có nút cầu cứu khi nguy hiểm.', 'Showing Đồng Hới. Turn on location to see your area, with an SOS button when it is in danger.')}</p><button type="button">${T('Dùng vị trí', 'Use location')}</button></div>
-<div id="layers" class="seg" role="group" aria-label="${T('Lớp bản đồ', 'Map layer')}"><button type="button" aria-pressed="true">${T('Tình hình', 'Warnings')}</button><button type="button" aria-pressed="false">${T('Vệ tinh', 'Satellite')}</button></div>
+<div id="layers" class="seg" role="group" aria-label="${T('Lớp bản đồ', 'Map layer')}"><button type="button" aria-pressed="true">${T('Tình hình', 'Warnings')}</button><button type="button" aria-pressed="false">${T('Vệ tinh', 'Satellite')}</button><button type="button" aria-pressed="false">${T('Dễ ngập', 'Flood-prone')}</button></div>
 <ul id="legend-now" class="keys"><li><i class="k0"></i>${T('Chưa thấy nguy hiểm', 'No danger seen')}</li><li><i class="k1">!</i>${T('Chú ý', 'Caution')}</li><li><i class="k2">!!</i>${T('Nguy hiểm', 'Dangerous')}</li><li><i class="k3">!!!</i>${T('Rất nguy hiểm', 'Very dangerous')}</li><li><i class="kx"></i>${T('Chưa đủ số liệu', 'Not enough data')}</li></ul>
 <div id="sky-box" hidden>
 <div id="sky-kinds" class="seg" role="group" aria-label="${T('Loại ảnh vệ tinh', 'Satellite image type')}"></div>
@@ -60,7 +60,11 @@ ${zoom('sky')}
 <p id="fire-note" class="small" role="status"></p>
 <p id="sky-help" class="small"></p>
 </div>
-<p class="small">${T('Chạm vào một tỉnh hay một đảo để đọc tin. Dấu hình thoi là cảnh báo chính thức, dấu tròn là ước tính của ứng dụng.', 'Tap a province or an island for details. A diamond is an official warning; a circle is an estimate by this app.')}</p>
+<div id="prone-box" hidden>
+<ul class="keys"><li><i class="q3"></i>${T('Lũ mười năm một lần có thể tới', 'A once-in-ten-years flood can reach')}</li><li><i class="q2"></i>${T('Chỉ lũ rất lớn, hiếm gặp mới tới', 'Only a very large, rare flood')}</li><li><i class="q1"></i>${T('Đất thấp sát sông suối', 'Low ground beside water')}</li></ul>
+<p class="small">${T('Phóng to rồi chạm vào chỗ mình ở để đọc. Màu càng đậm, nước càng sâu. Bản đồ tô rộng để khỏi sót, chưa tính đê, cống và nước biển dâng. Chỗ không tô màu vẫn có thể ngập.', 'Zoom in and tap where you live. Darker means deeper. The map errs on the wide side and ignores dykes, drains and storm surge. Places without colour can still flood.')}</p>
+</div>
+<p id="tap-now" class="small">${T('Chạm vào một tỉnh hay một đảo để đọc tin. Dấu hình thoi là cảnh báo chính thức, dấu tròn là ước tính của ứng dụng.', 'Tap a province or an island for details. A diamond is an official warning; a circle is an estimate by this app.')}</p>
 </section>
 <div class="side">
 <section id="top" class="card" data-level="wait" aria-labelledby="status-for">
@@ -79,6 +83,7 @@ ${zoom('sky')}
 <h2 id="h-risk">${T('Từng loại thiên tai ở nơi này', 'Each hazard here')}</h2>
 <div id="risks" class="group">${HAZARDS.map(([k, vi, en]) => `<details data-k="${k}"><summary><span class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="what"><b>${T(vi, en)}</b><span>${wait}</span></span><strong class="word wx">${T('Đang lấy', 'Loading')}</strong></summary></details>`).join('')}</div>
 <p id="far-note" class="small" hidden>${T('Lũ quét, sạt lở núi và lũ sông không xét ở quần đảo này. Mưa, gió, sóng lấy ở nơi xấu nhất trong các đảo chính.', 'Flash floods, landslides and river floods do not apply to this archipelago. Rain, wind and waves are the worst found among its main islands.')}</p>
+<div id="low" class="group pad" hidden><p id="low-text"></p><button id="low-go" type="button" class="plain">${T('Xem vùng dễ ngập', 'See flood-prone areas')}</button></div>
 <p class="small">${T('Bốn mức này do ứng dụng tự xếp để dễ nhìn, không phải cấp độ rủi ro thiên tai Nhà nước công bố. Khi khác nhau, hãy theo bản tin chính thức và xã.', 'These four levels are this app\'s own, made to be easy to read. They are not Vietnam\'s official disaster risk levels. If they differ, follow the official bulletin and local authorities.')}</p>
 </section>
 </div>
@@ -175,7 +180,7 @@ ${zoom('zoom')}
 const OLD = `if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return this[i<0?this.length+i:i]};
 if(window.AbortSignal&&!AbortSignal.timeout)AbortSignal.timeout=function(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal};`;
 // Tải song song, để điện thoại không phải chờ từng tệp gọi nhau.
-const MODULES = ['app.js', 'config.js', ...['lang', 'time', 'places', 'points', 'risk', 'sources', 'sos', 'hot', 'vnmap', 'sky', 'country'].map((n) => `ban-do/${n}.js`)];
+const MODULES = ['app.js', 'config.js', ...['lang', 'time', 'places', 'points', 'risk', 'sources', 'sos', 'hot', 'vnmap', 'sky', 'prone', 'country'].map((n) => `ban-do/${n}.js`)];
 const links = (vi, en, any) => `<link rel="alternate" hreflang="vi" href="${SITE}${vi}">\n<link rel="alternate" hreflang="en" href="${SITE}${en}">\n<link rel="alternate" hreflang="x-default" href="${SITE}${any}">`;
 
 /** mode: root, vi hoặc en */

@@ -17,6 +17,10 @@ Bản đồ Việt Nam tô màu theo tình hình lúc này: lũ quét, sạt l�
 ### Khi nào hiện nút cầu cứu
 Chỉ khi máy đã đo được vị trí (sai số tối đa 3 km) và xã ở đó đang ở mức Nguy hiểm hoặc Rất nguy hiểm. Xem xã khác không làm nút đổi theo. Mất mạng hay thiếu số liệu giữa chừng thì nút được giữ, tối đa 24 giờ sau lần báo nguy hiểm cuối khi mở lại trang. Lúc thường chỉ có dòng gọi 112 ở cuối trang.
 
+## Vùng dễ ngập
+
+Lớp này cho biết nước lũ có thể tới đâu, không phải tình hình lúc này, và không làm thay đổi mức nguy hiểm. Nó ghép bản đồ nguy cơ lũ sông của Trung tâm Nghiên cứu chung châu Âu (JRC, giấy phép CC BY 4.0) với đất cao không quá 2 m so với sông suối gần nhất (số liệu HAND của ASF, từ địa hình Copernicus 30 m). So với ảnh ra-đa của bảy vùng ngập năm 2024 và 2025, 97 tới 100% nước lũ nằm trong vùng tô màu; vùng tô cũng khá rộng, và chưa tính đê, cống, nước biển dâng. Cách tính ở `tools/ngap.js`.
+
 ## Hai tiếng, một giao diện
 
 - `/` tự chọn: máy đặt múi giờ Việt Nam thì hiện tiếng Việt, nơi khác hiện tiếng Anh. Việc chọn làm ngay trên máy, không tra địa chỉ mạng.

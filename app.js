@@ -97,6 +97,7 @@ function renderSources() {
   });
   rows.push(row(t('Vệ tinh thời tiết: Himawari-9 của Cơ quan Khí tượng Nhật Bản', 'Weather satellite: Himawari-9, Japan Meteorological Agency'), t('Thấy mây và bão trên cả nước, không thấy nhà cửa hay mặt nước.', 'Sees clouds and storms over the whole country, not houses or water on the ground.'), true, t('Mười phút một ảnh, giờ chụp ghi trên bản đồ', 'An image every ten minutes; the time is shown on the map')));
   rows.push(row(t('Vệ tinh ra-đa: Sentinel-1 của Copernicus, qua Microsoft Planetary Computer', 'Radar satellite: Copernicus Sentinel-1, through Microsoft Planetary Computer'), t('Nhìn xuyên mây và ban đêm, nhưng mỗi nơi chỉ được chụp vài ngày một lần, nên không dùng để báo nước đang lên.', 'Sees through clouds and at night, but passes each place only every few days, so it is not used to warn of rising water.'), true, floodMap?.photo() ?? t('Vài ngày một ảnh, giờ chụp ghi trên bản đồ', 'An image every few days; the time is shown on the map')));
+  rows.push(row(t('Vùng dễ ngập: Trung tâm Nghiên cứu chung châu Âu (JRC) và độ cao so với dòng nước (ASF)', 'Flood-prone areas: European Commission Joint Research Centre (JRC) and height above nearest drainage (ASF)'), t('Tính sẵn từ mô hình lũ sông và địa hình 30 m, không phải tình hình lúc này. Mô hình chỉ có sông lớn, nên thêm đất cao không quá 2 m so với sông suối gần nhất.', 'Computed ahead from a river flood model and 30 m terrain, not live. The model covers only large rivers, so ground within 2 m of the nearest stream is added.'), true, t('Tính tháng 12/2026', 'Computed in December 2026')));
   $('sources').replaceChildren(...rows);
 }
 
@@ -135,7 +136,7 @@ function setPlace(p, by) {
   if (by === 'chosen') { here = null; invite(spot ? null : 'ask'); }
   for (const k in failed) if (SOURCES[k].own) delete failed[k];
   restore();
-  render(); floodMap?.moved(); nation.paint(); refresh(); refreshSpot();
+  render(); lowLine(); floodMap?.moved(); nation.paint(); refresh(); refreshSpot();
 }
 function openPlace(pcode) {
   $('place-find').value = ''; $('place-province').value = ''; $('place-commune').hidden = true; $('place-dialog').showModal(); listPlaces();
@@ -213,7 +214,10 @@ for (const d of document.querySelectorAll('dialog')) { d.querySelector('.close')
 
 // ---------- Cả nước ----------
 const seg = (box, items, current, pick) => box.replaceChildren(...Object.entries(items).map(([k, name]) => { const b = el('button', { type: 'button', textContent: name, onclick: () => pick(k) }); b.setAttribute('aria-pressed', String(k === current)); return b; }));
-const nation = country({ el, seg, file, memory, getList, shared: () => data, failed: () => failed, current: () => here ?? place, choose: pickPlace, openPlace });
+const nation = country({ el, seg, file, memory, getList, shared: () => data, failed: () => failed, current: () => here ?? place, choose: pickPlace, openPlace, locate: async (p) => locate(await getList(), p, borders) });
+/** Dòng về vùng dễ ngập của xã đang xem: thông tin nền, không tính vào mức nguy hiểm. */
+async function lowLine() { const p = place; if (p.far) { $('low').hidden = true; return; } const text = await nation.share(p); if (p !== place) return; $('low').hidden = !text; $('low-text').textContent = text; }
+$('low-go').onclick = () => nation.showLow(place);
 
 // ---------- Nước dâng: tải khi người xem kéo gần tới ----------
 new IntersectionObserver((seen, watch) => {
@@ -307,7 +311,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 setInterval(() => { render(); if (!document.hidden) { refresh(); refreshSpot(); follow(); nation.refresh(); retry(); } }, MINUTE);
 // Để trang hiện xong rồi mới tải phần giữ cho lúc mất mạng.
 if ('serviceWorker' in navigator) setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 6000);
-notice(); restore(); render(); refresh(); nation.refresh(); retry();
+notice(); restore(); render(); refresh(); nation.refresh(); retry(); setTimeout(lowLine, 2500);
 // Đã cho phép từ trước thì lấy vị trí luôn; chưa thì chỉ mời, không bật hộp hỏi khi mới vào.
 {
   const p = navigator.permissions?.query({ name: 'geolocation' }); const ask = () => invite('ask');
