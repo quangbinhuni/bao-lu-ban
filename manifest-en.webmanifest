@@ -1,0 +1,19 @@
+{
+  "name": "Cảnh Báo Thiên Tai Bão Lũ",
+  "short_name": "Vietnam Floods",
+  "description": "Storm and flood warnings for Vietnam. A reference tool; it does not replace official warnings.",
+  "id": "/bao-lu-ban/",
+  "lang": "en",
+  "start_url": "./en/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f4",
+  "theme_color": "#eef2f4",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

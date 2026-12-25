@@ -1,6 +1,7 @@
 // Gom điểm nóng trên cả nước. Dùng lại đúng các ngưỡng của risk.js nên mức ở đây khớp với mức ở trang của từng xã.
 import { fold, km, sameCommune } from './places.js';
 import { POINTS } from './points.js';
+import { join, t } from './lang.js';
 import { quakeRisk, rainRisk, riverRisk, seaRisk, slideRisk, stormRisk, usable, windRisk } from './risk.js';
 
 /** Nơi đọc mưa, gió, sông cho cả nước: vài xã mỗi tỉnh, sáu xã Quảng Trị và mười ba đặc khu. */
@@ -31,14 +32,14 @@ export function hotspots(list, { official, weather, rivers, seas, storms, quakes
     h.why.push({ kind, level: risk.level, text: risk.text, at: src.at, official: isOfficial }); by.set(place, h);
   };
   const use = (src, kind, name, run) => { if (usable(src, kind, now)) run(src); else gaps.push(name); };
-  use(official, 'official', 'lũ quét, sạt lở', (s) => { for (const p of warned(list, s.data.rows).places) add(p, 'slide', slideRisk(p, s, now), s, true); });
-  use(weather, 'weather', 'mưa, gió', (s) => { for (const d of s.data) { const one = { at: s.at, data: d }; add(d.place, 'rain', rainRisk(one, now), s); add(d.place, 'wind', windRisk(one, now), s); } });
-  use(rivers, 'river', 'nước sông', (s) => { for (const d of s.data) add(d.place, 'river', riverRisk(d.place, { at: s.at, data: d }, now), s); });
-  use(seas, 'sea', 'sóng biển ở đảo', (s) => { for (const d of s.data) add(d.place, 'sea', seaRisk({ at: s.at, data: d }, now), s); });
+  use(official, 'official', t('lũ quét, sạt lở', 'flash floods and landslides'), (s) => { for (const p of warned(list, s.data.rows).places) add(p, 'slide', slideRisk(p, s, now), s, true); });
+  use(weather, 'weather', t('mưa, gió', 'rain and wind'), (s) => { for (const d of s.data) { const one = { at: s.at, data: d }; add(d.place, 'rain', rainRisk(one, now), s); add(d.place, 'wind', windRisk(one, now), s); } });
+  use(rivers, 'river', t('nước sông', 'rivers'), (s) => { for (const d of s.data) add(d.place, 'river', riverRisk(d.place, { at: s.at, data: d }, now), s); });
+  use(seas, 'sea', t('sóng biển ở đảo', 'waves at the islands'), (s) => { for (const d of s.data) add(d.place, 'sea', seaRisk({ at: s.at, data: d }, now), s); });
   // Bão xét ở mọi điểm mẫu và xã gần tâm nhất; động đất xét ở xã gần tâm nhất.
   const points = samples(list);
-  use(storms, 'storms', 'bão', (s) => { for (const p of new Set([...points, ...s.data.map((x) => closest(list, x))])) add(p, 'storm', stormRisk(p, s, now), s); });
-  use(quakes, 'quakes', 'động đất', (s) => { for (const x of s.data) { const p = closest(list, x); add(p, 'quake', quakeRisk(p, { at: s.at, data: [x] }, now), s); } });
+  use(storms, 'storms', t('bão', 'storms'), (s) => { for (const p of new Set([...points, ...s.data.map((x) => closest(list, x))])) add(p, 'storm', stormRisk(p, s, now), s); });
+  use(quakes, 'quakes', t('động đất', 'earthquakes'), (s) => { for (const x of s.data) { const p = closest(list, x); add(p, 'quake', quakeRisk(p, { at: s.at, data: [x] }, now), s); } });
   for (const h of by.values()) h.why.sort((a, b) => b.level - a.level || b.official - a.official);
   return { spots: [...by.values()].sort((a, b) => b.level - a.level || b.official - a.official || a.place.name.localeCompare(b.place.name, 'vi')), gaps };
 }
@@ -46,7 +47,7 @@ function closest(list, point) { let best = null; for (const p of list) { const d
 
 /** Vùng trên bản đồ: tỉnh, riêng mỗi đặc khu là một vùng để đảo và đất liền không kéo mức của nhau. */
 const WIDE = new Set(['Vân Đồn', 'Cát Hải', 'Kiên Hải']); // đặc khu gồm nhiều đảo
-const islandName = (p) => `${p.far ? 'Quần đảo' : WIDE.has(p.name) ? 'Đặc khu' : 'Đảo'} ${p.name}`;
+export const islandName = (p) => (p.far ? t(`Quần đảo ${p.name}`, `${p.name} Archipelago`) : WIDE.has(p.name) ? t(`Đặc khu ${p.name}`, `${p.name} Special Zone`) : t(`Đảo ${p.name}`, `${p.name} Island`));
 export const regionOf = (p) => (p.type === 2 ? p.id : p.pcode);
 
 /** Gộp điểm nóng theo vùng. Vùng không có điểm nóng: level 0, hoặc null khi còn thiếu nguồn. */
@@ -64,14 +65,16 @@ export function regions(list, { spots, gaps }) {
   for (const r of all.values()) r.why.sort((a, b) => b.level - a.level || b.official - a.official);
   return all;
 }
-const names = (l) => { const n = l.map((r) => r.name); return n.length > 3 ? `${n.slice(0, 3).join(', ')} và ${n.length - 3} nơi khác` : n.length > 1 ? `${n.slice(0, -1).join(', ')} và ${n.at(-1)}` : n[0]; };
+const names = (l) => { const n = l.map((r) => r.name); return n.length > 3 ? t(`${n.slice(0, 3).join(', ')} và ${n.length - 3} nơi khác`, `${n.slice(0, 3).join(', ')} and ${n.length - 3} more`) : join(n); };
 export const ranked = (map) => [...map.values()].filter((r) => r.level > 0).sort((a, b) => b.level - a.level || b.official - a.official || b.why.length - a.why.length || a.name.localeCompare(b.name, 'vi'));
 /** Mỗi loại thiên tai một câu, lấy mức nặng nhất. */
 export const causes = (r) => r.why.filter((w, i) => r.why.findIndex((x) => x.kind === w.kind) === i);
 /** Một câu tả cả nước lúc này, bằng lời thường. */
 export function summary(map, gaps) {
   const hot = ranked(map); const at = (n) => hot.filter((r) => r.level === n);
-  const say = at(3).length ? `Rất nguy hiểm ở ${names(at(3))}.` : at(2).length ? `Có nơi nguy hiểm ở ${names(at(2))}.` : at(1).length ? `Cần chú ý ở ${names(at(1))}.` : gaps.length ? 'Chưa đủ số liệu để nói cả nước có an toàn hay không.' : 'Chưa thấy nguy hiểm trên cả nước.';
-  const more = at(3).length && at(2).length ? (at(2).length < 3 ? ` Nguy hiểm ở ${names(at(2))}.` : ` Thêm ${at(2).length} nơi nguy hiểm.`) : at(3).length + at(2).length && at(1).length ? ` Thêm ${at(1).length} nơi cần chú ý.` : '';
+  const n3 = at(3).length; const n2 = at(2).length; const n1 = at(1).length; const places = (n) => `${n} more place${n > 1 ? 's' : ''}`;
+  const say = n3 ? t(`Rất nguy hiểm ở ${names(at(3))}.`, `Very dangerous in ${names(at(3))}.`) : n2 ? t(`Có nơi nguy hiểm ở ${names(at(2))}.`, `Dangerous in parts of ${names(at(2))}.`) : n1 ? t(`Cần chú ý ở ${names(at(1))}.`, `Caution in ${names(at(1))}.`)
+    : gaps.length ? t('Chưa đủ số liệu để nói cả nước có an toàn hay không.', 'Not enough data to say whether the country is safe.') : t('Chưa thấy nguy hiểm trên cả nước.', 'No danger seen across Vietnam.');
+  const more = n3 && n2 ? (n2 < 3 ? t(` Nguy hiểm ở ${names(at(2))}.`, ` Dangerous in parts of ${names(at(2))}.`) : t(` Thêm ${n2} nơi nguy hiểm.`, ` ${places(n2)} ${n2 > 1 ? 'are' : 'is'} dangerous.`)) : n3 + n2 && n1 ? t(` Thêm ${n1} nơi cần chú ý.`, ` Caution in ${places(n1)}.`) : '';
   return say + more;
 }

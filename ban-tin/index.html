@@ -1,63 +1,63 @@
 <!DOCTYPE html>
+<!-- Tệp do tools/pages.mjs viết ra. Đừng sửa ở đây. -->
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Đọc và kiểm bản tin | Cảnh Báo Thiên Tai Bão Lũ</title>
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đọc và kiểm bản tin lũ quét, sạt lở | Cảnh Báo Thiên Tai Bão Lũ</title>
+<meta name="description" content="Dán bản tin lũ quét, sạt lở đất để tách từng xã, soạn tin nhắn ngắn và soát lại cấp, giờ, tên xã với bản tin gốc trước khi gửi cho bà con.">
+<script>if(/[?&]lang=en/.test(location.search))location.replace('bulletin/')</script>
 <link rel="canonical" href="https://quangbinhuni.github.io/bao-lu-ban/ban-tin/">
-<link rel="icon" href="../icon.svg" type="image/svg+xml">
-<meta name="description" content="A tool that reads a Vietnamese flash-flood and landslide bulletin and drafts a short message for one commune. A person picks a sample bulletin or pastes one, chooses a commune, edits the draft, sees eight checks against the source, and approves it. Deep river-blue header, three working columns, Vietnamese and English.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="vi" href="https://quangbinhuni.github.io/bao-lu-ban/ban-tin/">
+<link rel="alternate" hreflang="en" href="https://quangbinhuni.github.io/bao-lu-ban/bulletin/">
+<link rel="alternate" hreflang="x-default" href="https://quangbinhuni.github.io/bao-lu-ban/bulletin/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef2f4" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0a1115" media="(prefers-color-scheme:dark)">
+<style>:root{color-scheme:light dark;--bg:#eef2f4;--card:#fff;--fill:#dde5e9;--ink:#10202a;--soft:#4d5f69;--line:#d3dce0;--tint:#0a6088;--on:#fff;--red:#b5121b;--redink:#b5121b;--sim:#7a1f86;--glass:#ffffffd9;--thumb:#fff}@media(prefers-color-scheme:dark){:root{--bg:#0a1115;--card:#172127;--fill:#26333b;--ink:#edf3f5;--soft:#a5b5bd;--line:#2d3b43;--tint:#6fc6ea;--on:#06202c;--redink:#ff938a;--sim:#e9aee3;--glass:#172127e0;--thumb:#4a5b65}}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{-webkit-text-size-adjust:100%;scroll-padding-bottom:24px;overflow-x:clip}.swap body{visibility:hidden}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 -apple-system,system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif;overflow-x:clip;padding-bottom:calc(24px + env(safe-area-inset-bottom))}body.sos-big{padding-bottom:calc(124px + env(safe-area-inset-bottom))}.wrap{max-width:1120px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left))}p{margin:0 0 10px}h1,h2,h3{text-wrap:balance}h1{font-size:clamp(25px,7vw,34px);line-height:1.18;font-weight:700;letter-spacing:-.018em;margin:0 0 4px}h2{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-.01em;margin:0 0 10px}h3{font-size:19px;line-height:1.3;margin:26px 0 8px}.small{font-size:15px;line-height:1.4;color:var(--soft)}a{color:var(--tint)}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}button:active,.chip:active,.wide:active,.plain:active{opacity:.6}:focus-visible{outline:3px solid var(--tint);outline-offset:2px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}svg.fill{fill:currentColor;stroke:none}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:10px 6px}.name{display:block;font-size:17px;line-height:1.25;font-weight:600}.motto{margin:1px 0 0;font-size:13px;line-height:1.35;color:var(--soft)}.chip{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:var(--fill);color:var(--ink);font-size:16px;font-weight:600;text-decoration:none}.notice{margin:0;padding:10px 16px;background:#10202a;color:#fff;font-weight:600;font-size:15px;text-align:center}.notice a{color:inherit}main{display:grid;gap:34px;padding-block:6px 24px}.side{display:grid;gap:26px;align-content:start}@media(min-width:900px){main{grid-template-columns:minmax(0,6fr) minmax(0,5fr);column-gap:36px}}.group{background:var(--card);border-radius:18px;padding-inline:16px;margin-bottom:10px;overflow:hidden}.group.pad{padding-block:16px}.group>p{margin:0;padding-block:16px}.group.pad>p{padding:0;margin-bottom:12px}.lead{min-height:calc(clamp(25px,7vw,34px)*2.36 + 56px)}@media(min-width:900px){.lead{min-height:78px}}.map{position:relative;margin-bottom:12px;border-radius:18px;overflow:hidden;background:#dfe5e0}.nation{margin-inline:-16px;border-radius:0}#sky{display:block;width:100%;height:112vw;height:clamp(290px,calc(100svh - 330px),112vw);cursor:pointer;background:#cfe5ee}@media(min-width:900px){.nation{margin-inline:0;border-radius:18px}#sky{height:min(76vh,720px)}}.tape{margin:0;padding:8px 12px;background:#0b4a63;color:#fff;font-weight:600;font-size:15px;line-height:1.35;text-align:center}.sim .tape{background:repeating-linear-gradient(135deg,#7a1f86 0 16px,#6a1775 16px 32px)}.map.sim{box-shadow:0 0 0 4px #7a1f86}.tape.wait::after{content:"";display:inline-block;width:.7em;height:.7em;margin-left:8px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}.zoom{position:absolute;right:10px;top:10px;display:grid;border-radius:14px;overflow:hidden;box-shadow:0 1px 6px #0003}.tape:not([hidden])~.zoom{top:54px}.zoom button,#place{border:0;background:var(--glass);color:var(--ink);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.zoom button{display:grid;place-items:center;width:46px;height:46px}.zoom button+button{border-top:1px solid var(--line)}.zoom svg{width:22px;height:22px}#place{position:absolute;left:10px;bottom:10px;max-width:58%;display:flex;align-items:center;gap:6px;min-height:46px;padding:6px 12px;border-radius:23px;font-weight:600;line-height:1.2;text-align:left;box-shadow:0 1px 6px #0003}#place svg{flex:none;width:20px;height:20px}#place .fill{color:var(--tint)}.invite{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 12px 12px 16px;border-radius:18px;background:var(--card)}.invite p{flex:1;margin:0;font-size:15px;line-height:1.38}.invite button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--tint);color:var(--on);font-weight:600;font-size:16px}.keys{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}.keys li{display:flex;align-items:center;gap:7px}.keys i{width:26px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 13px/1 system-ui,sans-serif;color:#13232b;border:1px solid #13232b55}.k0{background:#79bfa9}.k1{background:#f4c430}.k2{background:#ef7d22}.keys .k3{background:#d3141f;color:#fff}.kx{background:repeating-linear-gradient(135deg,#d3dadd 0 4px,#7d8b92 4px 6px)}.row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}.tick{display:flex;align-items:center;gap:10px;margin:0;min-height:44px}.tick input{width:22px;height:22px;accent-color:var(--tint)}#fire-note:empty,#place-hint:empty,#locate-note:empty,#cause:empty,#advice:empty,#stamp:empty{display:none}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin-bottom:12px;padding:2px;min-height:48px;border-radius:13px;background:var(--fill)}.seg button{min-height:44px;padding:4px 6px;border:0;border-radius:11px;background:none;font-size:16px;font-weight:500;line-height:1.15;color:var(--ink)}.seg button[aria-pressed=true]{background:var(--thumb);font-weight:600;box-shadow:0 1px 4px #0002}@media(max-width:350px){.seg button{font-size:15px;padding-inline:3px}}.card{--in:#fff;background:#0b4a63;color:var(--in);border-radius:22px;padding:0 18px;transition:background .3s}.card[data-level="0"]{background:#1d6f5c}.card[data-level="1"]{background:#f4c430;--in:#231a00}.card[data-level="2"]{background:#ef7d22;--in:#231000}.card[data-level="3"]{background:#b5121b}.card[data-level=none]{background:repeating-linear-gradient(135deg,#4c5a61 0 14px,#455259 14px 28px)}.status{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:14px;align-items:end;padding-top:18px;min-height:208px}.status>div{align-self:center;padding-bottom:18px}#status-for{font-size:17px;margin:0 0 2px;font-weight:600}.big{font-size:clamp(28px,8vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0 0 8px;text-wrap:balance}#cause{font-weight:600}#stamp{font-size:15px;margin:0}#gauge{width:92px;height:190px;display:block}#gauge *{stroke:none}#gauge .post{fill:#fff;stroke:#13232b;stroke-width:2}#gauge .water{fill:#ffffff55}#gauge text{font:800 17px system-ui,sans-serif;fill:#13232b;text-anchor:middle}#gauge text.light{fill:#fff}#gauge text.ask{font-size:52px;fill:#4c5a61;stroke:#fff;stroke-width:6;paint-order:stroke}details+details{border-top:1px solid var(--line)}summary{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;cursor:pointer;list-style:none;min-height:72px}summary::-webkit-details-marker{display:none}.steps{display:grid;gap:3px;transform:scaleY(-1)}.steps i{height:9px;border-radius:2px;background:var(--fill)}.steps .l0{background:#3f9ab6}.steps .l1{background:#f4c430}.steps .l2{background:#ef7d22}.steps .l3{background:#d3141f}.what b,.what span{display:block}.what b{font-weight:600}.what span{font-size:15px;color:var(--soft);line-height:1.38}.word{font-size:14px;font-weight:600;padding:5px 10px;border-radius:9px;max-width:104px;text-align:center;line-height:1.2;background:var(--fill)}.w0{background:#1d6f5c;color:#fff}.w1{background:#f4c430;color:#231a00}.w2{background:#ef7d22;color:#231000}.w3{background:#b5121b;color:#fff}.wx{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}#risks .w0{background:var(--fill);color:var(--ink)}#risks details>p{margin:0 0 12px 32px}#hots{display:grid}#hots .plain{margin-block:12px;justify-self:start}.hot{display:grid;grid-template-columns:104px minmax(0,1fr) 16px;gap:12px;align-items:center;padding:12px 0;min-height:64px;border:0;background:none;text-align:left}.hot+*{border-top:1px solid var(--line)}.hot+.plain{border:0}.hot::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:2.2px 2.2px 0 0;transform:rotate(45deg)}.hot b{display:block;font-weight:600}.why{display:block;font-size:15px;line-height:1.38;color:var(--soft)}#sheet-body>.word{display:inline-block;max-width:none;font-size:17px;padding:7px 14px;margin-bottom:6px}.part{padding:14px 16px;margin:12px 0;border-radius:16px;background:var(--card);border-left:8px solid var(--line)}.part h3{margin:0 0 4px}.part p:last-child{margin:0}.p1{border-color:#f4c430}.p2{border-color:#ef7d22}.p3{border-color:#d3141f}.todo{font-weight:600}#canvas{display:block;width:100%;aspect-ratio:1;touch-action:pan-y;cursor:crosshair}#areas,#modes{min-height:48px}.replay{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:end}.play{min-width:84px;height:64px;border:0;border-radius:14px;background:#7a1f86;color:#fff;font-weight:600}.bars{display:flex;height:64px;gap:2px}.bars button{flex:1;padding:0;border:0;background:none;display:flex;align-items:end}.bars i{display:block;width:100%;background:#b873bd;border-radius:3px 3px 0 0}.bars .on i{background:var(--sim)}.axis{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft);margin:0 0 8px}.replay .axis{grid-column:2}.try label{display:block;font-weight:500}input[type=range]{width:100%;height:44px;accent-color:#7a1f86;margin:0}.readout{font-weight:600}.readout[data-deep=yes]{color:var(--sim)}.legend{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px;font-size:15px}.legend li{display:flex;align-items:center;gap:10px}.legend i{flex:none;width:28px;height:18px;border-radius:4px;background:var(--c)}.legend .striped{background:repeating-linear-gradient(135deg,var(--c) 0 5px,#fff9 5px 7px),var(--c)}.src{padding:12px 0}.src+.src{border-top:1px solid var(--line)}.src b{display:block;font-weight:600;font-size:16px;line-height:1.35}.state{display:block;font-size:15px}.off .state{font-weight:600;color:var(--redink)}.src p{margin:2px 0 0}.help{padding:14px 16px;border-radius:18px;background:var(--card)}.help a{font-weight:600}.plain{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 18px;border:0;border-radius:22px;background:var(--fill);color:var(--ink);font-weight:600;font-size:16px;text-align:center;text-decoration:none}.full{width:100%}.wide{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:8px 16px;margin-block:4px 10px;border:0;border-radius:15px;background:var(--tint);color:var(--on);font-weight:600;text-align:center;text-decoration:none}.wide.link{margin-top:14px}.wide.second{background:var(--fill);color:var(--ink)}.wide:disabled{opacity:.45;cursor:default}#drill{margin-bottom:12px}#sos-bar{position:fixed;inset:auto 0 0;z-index:5;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}#sos{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;max-width:560px;min-height:94px;margin-inline:auto;border-radius:20px;background:var(--red);color:#fff;text-decoration:none;text-align:center;animation:beat 1.6s infinite}#sos b{font-size:28px;font-weight:700;line-height:1.1}#sos span{font-size:15px}@keyframes beat{50%{box-shadow:0 0 0 7px #b5121b44}}@media(prefers-reduced-motion:reduce){#sos,.tape.wait::after{animation:none}.card{transition:none}}@media(prefers-reduced-transparency:reduce){.zoom button,#place{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}@media(prefers-contrast:more){:root{--soft:var(--ink);--line:var(--ink)}}dialog{width:min(560px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;padding:0 16px calc(24px + env(safe-area-inset-bottom));border:0;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}@media(min-width:700px){dialog{margin:auto;border-radius:24px;padding-inline:26px}}dialog::backdrop{background:#05101699}.head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--bg);padding-block:14px 8px}.head h2{margin:0;font-size:24px}.close{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:var(--fill)}.close svg{width:20px;height:20px}label,legend{display:block;font-weight:500;margin:14px 0 6px;padding:0}fieldset{border:0;margin:16px 0 0;padding:0}input:not([type=checkbox],[type=range]),select,textarea{width:100%;min-height:50px;padding:10px 14px;border:1px solid var(--soft);border-radius:13px;background:var(--card)}#place-list{display:grid;background:var(--card);border-radius:16px;padding-inline:14px}#place-list button{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:52px;padding:8px 0;border:0;background:none;text-align:left}#place-list button+button{border-top:1px solid var(--line)}#place-list b{font-weight:500}#place-list span{color:var(--soft);font-size:15px;text-align:right}#place-commune{margin-top:10px}.call{display:block;margin:4px 0 12px;padding:18px;border-radius:20px;background:var(--red);color:#fff;text-decoration:none;text-align:center}.call b{display:block;font-size:36px;font-weight:700;line-height:1.1}.call.off{background:var(--fill);color:var(--ink)}.call.off b{font-size:21px}.practice{padding:14px 16px;margin-bottom:12px;border-radius:16px;color:#fff;background:repeating-linear-gradient(135deg,#7a1f86 0 16px,#6a1775 16px 32px)}.practice p{margin:0 0 8px}.practice button{min-height:44px;padding:6px 18px;border:0;border-radius:22px;background:#fff;color:#b5121b;font-weight:600}.two{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:end}#needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#needs label{display:flex;gap:10px;align-items:center;margin:0;min-height:50px;padding:8px 12px;border-radius:13px;background:var(--card);font-size:16px;font-weight:400;line-height:1.25}#needs input{width:22px;height:22px;flex:none;accent-color:var(--red)}.trap{position:absolute;left:-9999px;width:1px!important;height:1px}.quote{padding:12px 14px;border-radius:13px;background:var(--card);overflow-wrap:anywhere;font-size:16px}dialog summary{display:flex;min-height:44px;padding:8px 0;font-weight:500;color:var(--tint)}.say{padding:14px 16px;border-radius:16px;background:var(--card);border-left:8px solid var(--line)}.say.bad{border-color:var(--redink)}.say.ok{border-color:#3f9ab6}.say p{margin:4px 0 6px}.reader .home{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:none}.reader .home::before{content:"";width:9px;height:9px;margin-right:6px;border:solid;border-width:0 0 2.2px 2.2px;transform:rotate(45deg)}.reader header{align-items:start}.reader main{padding-top:20px;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}@media(max-width:980px){.reader main{grid-template-columns:minmax(0,1fr)}}textarea{resize:vertical;line-height:1.45;font-size:16px}.picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.picks button{min-height:44px;padding:6px 16px;border:0;border-radius:22px;background:var(--fill);font-size:16px;font-weight:500}.picks button[aria-pressed=true]{background:var(--tint);color:var(--on);font-weight:600}.level{display:flex;align-items:baseline;gap:12px;margin:18px 0 4px}.level b{font-size:44px;line-height:1;font-weight:700;color:var(--redink);white-space:nowrap}dl{margin:0}dl div{padding:11px 0}dl div+div{border-top:1px solid var(--line)}dt{color:var(--soft);font-size:15px}dd{margin:0;overflow-wrap:anywhere}#checks{list-style:none;margin:16px 0 0;padding-block:0}#checks li{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;padding:10px 0}#checks li+li{border-top:1px solid var(--line)}#checks b{color:#17693f}#checks .bad b{color:var(--redink)}@media(prefers-color-scheme:dark){#checks b{color:#6fd39d}}#problems p{font-weight:600;color:var(--redink);margin-bottom:6px}#problems ul{margin:0 0 10px;padding-left:20px}#approve{margin-top:14px}#result{font-weight:600}</style>
 </head>
-<body>
-<header>
-  <div class="bar">
-    <a class="home" href="../"><b lang="vi">Cảnh Báo Thiên Tai Bão Lũ</b><span data-t="back"></span></a>
-    <div class="lang" role="group" aria-label="Ngôn ngữ / Language">
-      <button id="vi" type="button">Tiếng Việt</button><button id="en" type="button">English</button>
-    </div>
-  </div>
-  <h1 data-t="title"></h1>
-  <p class="lead" data-t="lead"></p>
-  <p class="status" data-t="status"></p>
-  <p class="motto" data-t="motto"></p>
-  <svg viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="M0 70 150 30 290 66 430 14 600 62 760 24 930 68 1080 34 1200 60V120H0Z"/><path class="near" d="M0 92 190 58 360 94 560 50 740 92 960 60 1200 96V120H0Z"/></svg>
+<body class="reader">
+<header class="wrap">
+<div><a class="home" href="vi/">Bản đồ cả nước</a><h1>Đọc và kiểm bản tin</h1><p class="motto">Công cụ tham khảo, không thay thông báo chính thức.</p></div>
+<a id="lang" class="chip" href="bulletin/" hreflang="en" lang="en">English</a>
 </header>
-<main>
-  <section>
-    <h2 data-t="h1"></h2>
-    <div id="samples" class="row" role="group"></div>
-    <label for="bulletin" data-t="paste"></label>
-    <textarea id="bulletin" rows="17" spellcheck="false"></textarea>
-  </section>
-  <section>
-    <h2 data-t="h2"></h2>
-    <div id="problems" role="status"></div>
-    <div id="read">
-      <label for="commune" data-t="commune"></label>
-      <select id="commune"></select>
-      <p class="level"><b id="level"></b><span id="where"></span></p>
-      <dl id="facts"></dl>
-    </div>
-  </section>
-  <section>
-    <h2 data-t="h3"></h2>
-    <div id="write">
-      <label for="draft" data-t="draft"></label>
-      <textarea id="draft" rows="8"></textarea>
-      <p class="hint" data-t="try"></p>
-      <div id="mistakes" class="row" role="group"></div>
-      <ul id="checks" aria-live="polite"></ul>
-      <label for="reviewer" data-t="reviewer"></label>
-      <input id="reviewer" autocomplete="off">
-      <button id="approve" type="button" data-t="approve"></button>
-      <p id="result" role="status"></p>
-    </div>
-    <p id="wait" data-t="wait"></p>
-  </section>
+<div class="wrap"><p>Đọc bản tin lũ quét, sạt lở đất rồi soạn tin nhắn ngắn cho từng xã, có đối chiếu với bản tin gốc.</p><p class="help">Bản thử nghiệm. Không gửi tin cho ai. Khi có thiên tai thật, hãy theo bản tin chính thức và chính quyền xã.</p></div>
+<main class="wrap">
+<section>
+<h2>Bản tin gốc</h2>
+<div id="samples" class="picks" role="group" aria-label="Bản tin mẫu"></div>
+<label for="bulletin">Nội dung bản tin (dán bản tin khác vào đây được)</label>
+<textarea id="bulletin" rows="15" spellcheck="false" lang="vi"></textarea>
+</section>
+<section>
+<h2>Điều máy đọc được</h2>
+<div id="problems" role="status"></div>
+<div id="read">
+<label for="commune">Xã, phường có tên trong bản tin</label>
+<select id="commune"></select>
+<p class="level"><b id="level"></b><span id="where"></span></p>
+<p class="small">Cấp độ rủi ro thiên tai theo bản tin của Nhà nước, từ 1 đến 5.</p>
+<dl id="facts" class="group"></dl>
+</div>
+</section>
+<section>
+<h2>Tin nhắn cho xã</h2>
+<div id="write">
+<label for="draft">Bản nháp (sửa được)</label>
+<textarea id="draft" rows="8" lang="vi"></textarea>
+<p class="small">Thử một lỗi mà mô hình ngôn ngữ có thể mắc:</p>
+<div id="mistakes" class="picks" role="group" aria-label="Thử một lỗi mà mô hình ngôn ngữ có thể mắc:"></div>
+<ul id="checks" class="group" aria-live="polite"></ul>
+<label for="reviewer">Người duyệt</label>
+<input id="reviewer" autocomplete="off">
+<button id="approve" class="wide" type="button">Duyệt tin nhắn</button>
+<p id="result" role="status"></p>
+</div>
+<p id="wait">Chưa soạn được tin, vì bản tin chưa rõ hoặc không nêu tên xã nào.</p>
+<p class="small">Bản nháp trên trang này lấy từ mẫu câu có sẵn. Phần gọi Grok nằm trong dòng lệnh, và chưa được thử với Grok thật.</p>
+</section>
 </main>
-<footer><p data-t="foot"></p></footer>
-<script type="module" src="app.js"></script>
+<script type="module" src="ban-tin/app.js"></script>
 </body>
 </html>

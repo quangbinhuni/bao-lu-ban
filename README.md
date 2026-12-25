@@ -2,7 +2,7 @@
 
 A flood, landslide and storm map for every commune in Vietnam, together with a reader that turns official bulletins into short, checked messages for one commune. Until 25 December 2026 this project was called Bao Lu Ban (Báo lũ bản).
 
-[Open the app](https://quangbinhuni.github.io/bao-lu-ban/) · [Bulletin reader in English](https://quangbinhuni.github.io/bao-lu-ban/ban-tin/?lang=en) · [Bản tiếng Việt](README.vi.md)
+[Open the app in English](https://quangbinhuni.github.io/bao-lu-ban/en/) · [Bulletin reader in English](https://quangbinhuni.github.io/bao-lu-ban/bulletin/) · [Bản tiếng Việt](README.vi.md)
 
 > **Prototype, December 2026.** A reference tool. It does not replace official warnings. In a real emergency, follow official bulletins and local authorities, and call 112.
 
@@ -10,8 +10,20 @@ A flood, landslide and storm map for every commune in Vietnam, together with a r
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Map | `index.html`, `app.js`, `ban-do/`, `maps/` | Shows how dangerous things are now in all 34 provinces and 3,321 communes: flash floods, landslides, river floods, rain, wind, waves, storms, earthquakes. Includes satellite images and a rising-water simulation for three places. |
-| Bulletin reader | `ban-tin/`, `src/`, `bin/`, `samples/` | Reads a flash-flood and landslide bulletin, drafts a message for one commune, checks the draft against the bulletin, and asks a person to approve it. |
+| Map | `app.js`, `ban-do/`, `maps/` | Shows how dangerous things are now in all 34 provinces and 3,321 communes: flash floods, landslides, river floods, rain, wind, waves, storms, earthquakes. Includes satellite images and a rising-water simulation for three places. |
+| Bulletin reader | `ban-tin/`, `bulletin/`, `src/`, `bin/`, `samples/` | Reads a flash-flood and landslide bulletin, drafts a message for one commune, checks the draft against the bulletin, and asks a person to approve it. |
+
+## Two languages, one interface
+
+| Address | Language |
+| --- | --- |
+| [`/`](https://quangbinhuni.github.io/bao-lu-ban/) | Vietnamese when the device uses Vietnam's time zone, English elsewhere |
+| [`/vi/`](https://quangbinhuni.github.io/bao-lu-ban/vi/), [`/ban-tin/`](https://quangbinhuni.github.io/bao-lu-ban/ban-tin/) | Vietnamese |
+| [`/en/`](https://quangbinhuni.github.io/bao-lu-ban/en/), [`/bulletin/`](https://quangbinhuni.github.io/bao-lu-ban/bulletin/) | English |
+
+A language chosen with the button always wins and is remembered. The choice is made on the device, without looking up an IP address. Many Windows computers in Vietnam report the Bangkok time zone, so for that zone the page also checks whether the browser lists Vietnamese.
+
+All five pages are written by `tools/pages.mjs` from one template, and every sentence in the code is a Vietnamese and English pair (`ban-do/lang.js`). The four danger levels are always *No danger seen*, *Caution*, *Dangerous* and *Very dangerous*. The emergency text message stays in Vietnamese in both versions, because Vietnamese people have to act on it; the English page shows its meaning.
 
 ## Why a bulletin reader
 
@@ -28,7 +40,7 @@ In late October 2025, floods in Quang Tri affected more than 1,200 homes, and 21
 3. **Check:** `src/check.js` compares the draft with the bulletin in eight ways: level, place, end time, rainfall, hazard, bulletin number, whether the warning is still in force, and whether the text plays the danger down.
 4. **Approve:** a draft that fails a check cannot be approved, and approval needs a person's name.
 
-The [reader's page](https://quangbinhuni.github.io/bao-lu-ban/ban-tin/?lang=en) shows all four steps with made-up sample bulletins. Its buttons put a typical mistake into the draft, so you can see which check catches it. The reader sends nothing to anyone.
+The [reader's page](https://quangbinhuni.github.io/bao-lu-ban/bulletin/) shows all four steps with made-up sample bulletins. Its buttons put a typical mistake into the draft, so you can see which check catches it. The reader sends nothing to anyone.
 
 ## The map
 
@@ -44,6 +56,7 @@ You need Node.js 20 or later. There is nothing to install.
 
 ```sh
 npm test
+npm run pages    # after changing text, styles or any file the app keeps offline
 npm start    # then open http://localhost:8080 (uses Python 3)
 node bin/cli.js samples/nhieu-tinh.txt "Quảng Trị" "Tà Rụt"
 ```

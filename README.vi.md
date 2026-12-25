@@ -2,7 +2,7 @@
 
 Bản đồ tình hình lũ, sạt lở, bão của từng xã trên cả nước, đi cùng phần đọc bản tin chính thức để soạn tin nhắn ngắn cho đúng một xã. Tới ngày 25/12/2026 dự án mang tên Báo lũ bản.
 
-[Mở ứng dụng](https://quangbinhuni.github.io/bao-lu-ban/) · [Phần đọc bản tin](https://quangbinhuni.github.io/bao-lu-ban/ban-tin/) · [English](README.md)
+[Mở ứng dụng](https://quangbinhuni.github.io/bao-lu-ban/) · [Phần đọc bản tin](https://quangbinhuni.github.io/bao-lu-ban/ban-tin/) · [Bản tiếng Anh](https://quangbinhuni.github.io/bao-lu-ban/en/) · [README in English](README.md)
 
 > **Bản thử nghiệm, tháng 12 năm 2026.** Công cụ tham khảo, không thay thông báo chính thức. Khi có thiên tai thật, hãy theo bản tin chính thức và chính quyền địa phương, và gọi 112 khi cần cứu.
 
@@ -16,6 +16,14 @@ Bản đồ Việt Nam tô màu theo tình hình lúc này: lũ quét, sạt l�
 
 ### Khi nào hiện nút cầu cứu
 Chỉ khi máy đã đo được vị trí (sai số tối đa 3 km) và xã ở đó đang ở mức Nguy hiểm hoặc Rất nguy hiểm. Xem xã khác không làm nút đổi theo. Mất mạng hay thiếu số liệu giữa chừng thì nút được giữ, tối đa 24 giờ sau lần báo nguy hiểm cuối khi mở lại trang. Lúc thường chỉ có dòng gọi 112 ở cuối trang.
+
+## Hai tiếng, một giao diện
+
+- `/` tự chọn: máy đặt múi giờ Việt Nam thì hiện tiếng Việt, nơi khác hiện tiếng Anh. Việc chọn làm ngay trên máy, không tra địa chỉ mạng.
+- `/vi/`, `/en/` là địa chỉ riêng của từng tiếng; phần đọc bản tin ở `/ban-tin/` và `/bulletin/`.
+- Bấm nút đổi tiếng thì lựa chọn đó luôn được giữ. Nhiều máy Windows ở Việt Nam báo múi giờ Bangkok, nên với múi giờ này trang xem thêm trình duyệt có dùng tiếng Việt không.
+- Năm trang do `tools/pages.mjs` viết ra từ một mẫu. Sau khi sửa chữ, màu hay tệp nào, chạy `npm run pages` rồi `npm test`.
+- Bốn mức nguy hiểm tiếng Anh luôn là *No danger seen*, *Caution*, *Dangerous*, *Very dangerous*. Tin nhắn cầu cứu ở cả hai bản đều bằng tiếng Việt.
 
 ## Phần đọc bản tin: vì sao làm
 

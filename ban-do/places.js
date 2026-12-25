@@ -1,6 +1,7 @@
 // Tỉnh, xã, phường, đặc khu cả nước. Danh sách nằm ở maps/xa.json: 34 tỉnh, thành và 3.321 đơn vị cấp xã theo
 // Quyết định 19/2025/QĐ-TTg và các nghị quyết có hiệu lực tới 20/9/2026 (Đồng Nai, Quảng Ninh, Bắc Ninh).
-export const TYPES = ['Phường', 'Xã', 'Đặc khu'];
+import { t } from './lang.js';
+const TYPES = ['Phường', 'Xã', 'Đặc khu']; const TYPES_EN = ['Ward', 'Commune', 'Special Zone'];
 
 /** Nơi hiện ra khi mới vào trang. Có sẵn trong mã để không phải chờ tải danh sách. */
 export const DEFAULT = { id: '18880', type: 0, name: 'Đồng Hới', province: 'Quảng Trị', pcode: '44', lat: 17.453, lon: 106.631, coast: true, far: false, river: 'donghoi' };
@@ -28,9 +29,9 @@ const RIVER_OF = Object.fromEntries(Object.entries({
 export const readPlaces = (raw) => raw.provinces.flatMap(([pcode, province, list]) => list.map(([id, type, name, lat, lon, coast]) => (
   { id, type, name, province, pcode, lat, lon, coast: Boolean(coast), far: id in SPOTS, river: RIVER_OF[id] ?? null })));
 
-export const label = (p) => `${TYPES[p.type]} ${p.name}`;
+export const label = (p) => t(`${TYPES[p.type]} ${p.name}`, `${p.name} ${TYPES_EN[p.type]}`);
 /** Dùng giữa câu: "xã Phú Lộc". */
-export const inline = (p) => `${TYPES[p.type].toLowerCase()} ${p.name}`;
+export const inline = (p) => t(`${TYPES[p.type].toLowerCase()} ${p.name}`, label(p));
 export const fullName = (p) => `${label(p)}, ${p.province}`;
 
 // Điểm đọc lưu lượng của mô hình GloFAS. q2, q5, top: lưu lượng ngày lớn nhất trong năm, giai đoạn 2005-2025

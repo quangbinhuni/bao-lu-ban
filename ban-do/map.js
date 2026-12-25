@@ -1,7 +1,8 @@
 // Vẽ bản đồ lên canvas từ dữ liệu có sẵn trên máy, nên chạy được khi mất mạng.
 import { N, depthAt } from './flood.js';
+import { t } from './lang.js';
 
-export const DEPTHS = [{ to: 0.5, color: '#e3a6dc', text: 'dưới 0,5 m, tới đầu gối' }, { to: 1.5, color: '#b14bab', text: '0,5 đến 1,5 m, tới ngực' }, { to: Infinity, color: '#5b1166', text: 'trên 1,5 m, quá đầu trẻ em' }];
+export const DEPTHS = [{ to: 0.5, color: '#e3a6dc', get text() { return t('dưới 0,5 m, tới đầu gối', 'under 0.5 m, knee-deep'); } }, { to: 1.5, color: '#b14bab', get text() { return t('0,5 đến 1,5 m, tới ngực', '0.5 to 1.5 m, chest-deep'); } }, { to: Infinity, color: '#5b1166', get text() { return t('trên 1,5 m, quá đầu trẻ em', 'over 1.5 m, above a child\'s head'); } }];
 export const SAT = '#0077c8';
 export const RIVER = '#8cc3d6';
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -47,7 +48,7 @@ export function draw(canvas, { grid, base, area, view, level, mask, places, me }
   }
   const [w, so, e, n] = area.bbox;
   const at = (p) => [(((p.lon - w) / (e - w) - v.x) * v.z + 0.5) * px, (((n - p.lat) / (n - so) - v.y) * v.z + 0.5) * px];
-  x.font = `700 ${13 * u}px "Be Vietnam Pro",system-ui,sans-serif`; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.font = `700 ${13 * u}px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif`; x.textBaseline = 'middle'; x.lineJoin = 'round';
   const used = []; const [mx, my] = me ? at(me) : [-1e3, -1e3];
   for (const p of places) {
     const [a, b] = at(p); const tw = x.measureText(p.name).width;
