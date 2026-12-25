@@ -1,6 +1,6 @@
 {
   "name": "canh-bao-thien-tai-bao-lu",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Nationwide storm, flood and landslide map for Vietnam, plus a reader and checker for official bulletins.",
   "type": "module",
@@ -12,6 +12,7 @@
   },
   "scripts": {
     "test": "node --test",
+    "pages": "node tools/pages.mjs",
     "start": "python3 -m http.server 8080"
   },
   "license": "MIT"

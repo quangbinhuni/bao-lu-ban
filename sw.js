@@ -1,18 +1,15 @@
-// Giữ phần vỏ và bản đồ trên máy để mở được khi mất mạng. Số liệu thiên tai không bao giờ lấy từ đây.
-const CACHE = 'cbtt-1';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'ban-do/places.js', 'ban-do/points.js', 'ban-do/time.js', 'ban-do/hot.js', 'ban-do/country.js', 'ban-do/vnmap.js', 'ban-do/sky.js', 'ban-do/risk.js', 'ban-do/sources.js', 'ban-do/flood.js', 'ban-do/map.js', 'ban-do/satellite.js', 'ban-do/sos.js', 'maps/xa.json', 'maps/vn.json', 'maps/lethuy.png', 'maps/dongha.png', 'maps/donghoi.png', 'ban-tin/', 'ban-tin/index.html', 'ban-tin/app.js', 'ban-tin/style.css', 'src/parse.js', 'src/message.js', 'src/check.js', 'src/places.js', 'samples/mot-tinh.txt', 'samples/nhieu-tinh.txt', 'samples/bi-loi.txt'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
+// Giữ phần vỏ và bản đồ trên máy: lần sau mở ra ngay, và mở được cả khi mất mạng. Số liệu thiên tai không bao giờ lấy từ đây.
+// Tên kho lấy từ nội dung các tệp (tools/pages.mjs tự ghi), nên sửa tệp nào thì máy người dùng cũng tải lại trọn bộ.
+const CACHE = 'cbtt-e74ddc6922';
+const FILES = ['./', 'vi/', 'en/', 'manifest.webmanifest', 'manifest-en.webmanifest', 'icon.svg', 'app.js', 'config.js', 'ban-do/lang.js', 'ban-do/places.js', 'ban-do/points.js', 'ban-do/time.js', 'ban-do/hot.js', 'ban-do/country.js', 'ban-do/vnmap.js', 'ban-do/sky.js', 'ban-do/risk.js', 'ban-do/sources.js', 'ban-do/sos.js', 'ban-do/water.js', 'ban-do/flood.js', 'ban-do/map.js', 'ban-do/satellite.js', 'maps/xa.json', 'maps/vn.json', 'maps/lethuy.png', 'maps/dongha.png', 'maps/donghoi.png', 'ban-tin/', 'bulletin/', 'ban-tin/app.js', 'ban-tin/text.js', 'src/parse.js', 'src/message.js', 'src/check.js', 'src/places.js', 'samples/mot-tinh.txt', 'samples/nhieu-tinh.txt', 'samples/bi-loi.txt'];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('cbtt-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Có mạng thì lấy bản mới; mất mạng hoặc quá bốn giây thì dùng bản đã giữ.
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    try {
-      const res = await fetch(e.request, { signal: AbortSignal.timeout(4000) });
-      if (res.ok) cache.put(e.request, res.clone());
-      return res;
-    } catch { return (await cache.match(e.request, { ignoreSearch: true })) ?? Response.error(); }
+    const kept = await cache.match(e.request, { ignoreSearch: true }); if (kept) return kept;
+    const res = await fetch(e.request); if (res.ok) cache.put(e.request, res.clone()); return res;
   })());
 });
