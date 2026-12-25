@@ -1,0 +1,19 @@
+{
+  "name": "Cảnh Báo Thiên Tai Bão Lũ",
+  "short_name": "Cảnh Báo Bão Lũ",
+  "description": "Công cụ tham khảo, không thay thông báo chính thức.",
+  "id": "/bao-lu-ban/",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b4a63",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

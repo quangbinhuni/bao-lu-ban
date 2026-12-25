@@ -1,11 +1,15 @@
 {
-  "name": "bao-lu-ban",
-  "version": "0.1.0",
+  "name": "canh-bao-thien-tai-bao-lu",
+  "version": "1.0.0",
   "private": true,
-  "description": "Turns Vietnamese flash-flood and landslide bulletins into short village messages that a person must approve.",
+  "description": "Nationwide storm, flood and landslide map for Vietnam, plus a reader and checker for official bulletins.",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "bin": { "bao-lu-ban": "bin/cli.js" },
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "canh-bao-thien-tai": "bin/cli.js"
+  },
   "scripts": {
     "test": "node --test",
     "start": "python3 -m http.server 8080"
