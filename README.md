@@ -47,6 +47,7 @@ The [reader's page](https://quangbinhuni.github.io/bao-lu-ban/bulletin/) shows a
 - `ban-do/risk.js` holds every threshold. The four levels are the app's own estimate, not the official Vietnamese risk level.
 - `ban-do/sources.js` reads the national flash-flood and landslide warnings, Open-Meteo weather, GloFAS rivers, waves, storms (GDACS) and earthquakes (USGS). `ban-do/sky.js` and `ban-do/satellite.js` read satellite images.
 - `ban-do/flood.js` simulates rising water in Le Thuy, Dong Ha and Dong Hoi.
+- `ban-do/prone.js` draws the flood-prone layer: where river floods seen about once in ten years, and very large rare ones, can reach, plus ground within 2 m of the nearest stream. It is computed ahead for the whole country (`maps/ngap/`, `maps/ngap/xa.json`, made by `tools/ngap.js` in a browser), is not live, and does not change the danger levels. Data: river flood hazard maps and Global Surface Water by the European Commission's Joint Research Centre (CC BY 4.0), and the GLO-30 HAND dataset by the Alaska Satellite Facility, derived from the Copernicus 30 m terrain model.
 - The emergency button (`ban-do/sos.js`) appears only when the phone has measured its position (error up to 3 km) and the commune there is at one of the two highest levels. It offers a call to 112 first, then a text message with the coordinates. The email channel is a drill and is switched off; no rescue team receives anything from this app.
 - `server/Code.gs` is the drill's receiver, a Google Apps Script that only writes to the mailbox of the person who deploys it.
 
@@ -82,6 +83,7 @@ Map:
 
 - River floods come from a global model that runs once a day, not from gauges. There are no reservoir releases, tides or tsunami data.
 - The national map reads rain, wind and rivers at about eighty points. Choosing a commune reads that commune itself.
+- The flood-prone layer was compared with Sentinel-1 images of seven flooded areas in 2024 and 2025: 97 to 100% of the flood water seen lies inside the coloured area. It also colours 48 to 91% of the low land there, so it is wide on purpose. It ignores dykes, drains and storm surge.
 - The water levels in the simulation were tuned to the satellite image of 18 October 2020, so agreement with that day is not independent proof.
 - The national warning list and the Himawari images come from public pages through undocumented addresses. Permission is needed before wide use.
 - It has not been tested in a planned way on real phones yet.

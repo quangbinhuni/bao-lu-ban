@@ -97,6 +97,9 @@ summary::-webkit-details-marker{display:none}
 #sheet-body>.word{display:inline-block;max-width:none;font-size:17px;padding:7px 14px;margin-bottom:6px}
 .part{padding:14px 16px;margin:12px 0;border-radius:16px;background:var(--card);border-left:8px solid var(--line)}.part h3{margin:0 0 4px}.part p:last-child{margin:0}.p1{border-color:#f4c430}.p2{border-color:#ef7d22}.p3{border-color:#d3141f}.todo{font-weight:600}
 
+.low0{border-color:var(--line)}.low1{border-color:#c4d3f5}.low2{border-color:#80a6ee}.low3{border-color:#3f6fd6}
+.q1{background:#c4d3f5}.q2{background:#80a6ee}.q3{background:#3f6fd6}
+
 /* Nước dâng */
 #canvas{display:block;width:100%;aspect-ratio:1;touch-action:pan-y;cursor:crosshair}
 #areas,#modes{min-height:48px}
