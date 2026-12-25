@@ -1,0 +1,68 @@
+{
+  "note": "Short excerpts from public bulletins of Vietnam's National Center for Hydro-Meteorological Forecasting. An AI tool copied them from the PDFs on 25 December 2026. Nobody has compared them with the PDFs by hand yet. Section headings are filled in by the test.",
+  "bulletins": [
+    {
+      "url": "https://kttv.gov.vn/upload/thuyvan2/2026/9/1/dbqg_lqsl_20260901_0730.pdf",
+      "number": "Số: LQSL_645/07h30/DBQG", "date": "Hà Nội, ngày 01 tháng 9 năm 2026",
+      "title": "TIN CẢNH BÁO LŨ QUÉT SẠT LỞ ĐẤT, SỤT LÚN ĐẤT DO MƯA LŨ HOẶC DÒNG CHẢY TRÊN KHU VỰC TỈNH QUẢNG TRỊ",
+      "rain": "Trong 06 giờ tới, khu vực tỉnh Quảng Trị tiếp tục có mưa với lượng mưa tích lũy phổ biến từ 20-40mm, có nơi trên 80mm.",
+      "risk": "đặc biệt tại các xã/phường: Đakrông, Hướng Lập, Hướng Phùng, Lao Bảo, Tân Lập; A Dơi, Cam Lộ, Khe Sanh, Lìa, Tà Rụt.",
+      "level": "Cấp 1.", "closing": "Tin phát lúc: 07h30",
+      "expect": { "provinces": ["Quảng Trị"], "levels": { "Quảng Trị": 1 }, "rain": { "Quảng Trị": [20, 40, 80] }, "communes": { "Quảng Trị": 10 }, "until": "2026-09-01T06:30:00.000Z" }
+    },
+    {
+      "url": "https://kttv.gov.vn/upload/thuyvan1/2026/9/1/dbqg_lqsl_20260901_1120.pdf",
+      "number": "Số: LQSL_646/11h20/DBQG", "date": "Hà Nội, ngày 01 tháng 9 năm 2026",
+      "title": "TIN CẢNH BÁO LŨ QUÉT SẠT LỞ ĐẤT, SỤT LÚN ĐẤT DO MƯA LŨ HOẶC DÒNG CHẢY TRÊN KHU VỰC TỈNH QUẢNG TRỊ",
+      "rain": "Trong 06 giờ tới, khu vực tỉnh Quảng Trị tiếp tục có mưa với lượng mưa tích lũy phổ biến từ 10-30mm, có nơi trên 60mm.",
+      "risk": "đặc biệt tại các xã/phường: Hướng Lập, Hướng Phùng, Lao Bảo; Đakrông, Khe Sanh, Lìa, Tà Rụt, Tân Lập; A Dơi, Ba Lòng, Cam Lộ, Hướng Hiệp, La Lay.",
+      "level": "Cấp 1.", "closing": "Tin phát lúc: 11h20",
+      "expect": { "provinces": ["Quảng Trị"], "levels": { "Quảng Trị": 1 }, "rain": { "Quảng Trị": [10, 30, 60] }, "communes": { "Quảng Trị": 13 }, "until": "2026-09-01T10:20:00.000Z" }
+    },
+    {
+      "url": "https://kttv.gov.vn/upload/thuyvan2/2026/9/1/dbqg_lqsl_20260901_0030.pdf",
+      "number": "Số: LQSL_644/00h30/DBQG", "date": "Hà Nội, ngày 01 tháng 9 năm 2026",
+      "title": "TIN CẢNH BÁO LŨ QUÉT SẠT LỞ ĐẤT, SỤT LÚN ĐẤT DO MƯA LŨ HOẶC DÒNG CHẢY TRÊN KHU VỰC TỈNH QUẢNG TRỊ",
+      "rain": "Trong 06 giờ tới, khu vực tỉnh Quảng Trị tiếp tục có mưa với lượng mưa tích lũy phổ biến từ 10-30mm, có nơi trên 70mm.",
+      "risk": "đặc biệt tại các xã/phường: A Dơi, Khe Sanh, Lao Bảo, Lìa, Tà Rụt, Tân Lập.",
+      "level": "Cấp 1.", "closing": "Tin phát lúc: 00h30",
+      "expect": { "provinces": ["Quảng Trị"], "levels": { "Quảng Trị": 1 }, "rain": { "Quảng Trị": [10, 30, 70] }, "communes": { "Quảng Trị": 6 }, "until": "2026-08-31T23:30:00.000Z" }
+    },
+    {
+      "url": "https://kttv.gov.vn/upload/thuyvan2/2026/8/11/dbqg_lqsl_20260811_0640.pdf",
+      "number": "Số: LQSL_525/06h40/DBQG", "date": "Hà Nội, ngày 11 tháng 8 năm 2026",
+      "title": "TIN CẢNH BÁO LŨ QUÉT, SẠT LỞ ĐẤT, SỤT LÚN ĐẤT DO MƯA LŨ HOẶC DÒNG CHẢY TRÊN KHU VỰC CÁC TỈNH LAI CHÂU, ĐIỆN BIÊN, SƠN LA, PHÚ THỌ, QUẢNG TRỊ, QUẢNG NGÃI VÀ GIA LAI",
+      "rain": "Trong 06 giờ tới, khu vực các tỉnh trên tiếp tục có mưa với lượng mưa tích lũy phổ biến như sau: Lai Châu, Điện Biên, Sơn La, Quảng Ngãi, Gia Lai từ 10-20mm, có nơi trên 50mm; Phú Thọ, Quảng Trị từ 20-50mm, có mưa trên 80mm.",
+      "risk": "tại nhiều xã/phường.", "appendix": "Quảng Trị: A Dơi, Khe Sanh, Lao Bảo, Lìa; Đakrông, Tân Lập",
+      "level": "Cấp 1.", "closing": "Tin phát lúc: 06h40",
+      "expect": { "provinces": ["Lai Châu", "Điện Biên", "Sơn La", "Phú Thọ", "Quảng Trị", "Quảng Ngãi", "Gia Lai"], "levels": { "Quảng Trị": 1, "Gia Lai": 1 }, "rain": { "Quảng Trị": [20, 50, 80], "Sơn La": [10, 20, 50] }, "communes": { "Quảng Trị": 6 }, "until": "2026-08-11T05:40:00.000Z" }
+    },
+    {
+      "url": "https://kttv.gov.vn//upload/thuyvan1/2025/10/26/dbqg_lqsl_20251026_2240.pdf",
+      "number": "Số: LQSL_986/22h40/DBQG", "date": "Hà Nội, ngày 26 tháng 10 năm 2025",
+      "title": "TIN CẢNH BÁO LŨ QUÉT, SẠT LỞ ĐẤT, SỤT LÚN ĐẤT DO MƯA LŨ HOẶC DÒNG CHẢY TRÊN KHU VỰC CÁC TỈNH/THÀNH PHỐ TỪ QUẢNG TRỊ ĐẾN ĐẮK LẮK",
+      "rain": "Trong 03-06 giờ tới, khu vực các tỉnh trên tiếp tục có mưa với lượng mưa tích luỹ phổ biến như sau: Quảng Trị, Quảng Ngãi đến Đắk Lắk từ 10-30mm, có nơi trên 70mm; TP. Huế, TP. Đà Nẵng từ 30-70mm, có nơi trên 120mm.",
+      "risk": "tại nhiều xã/phường.",
+      "level": "Cấp 1. TP. Đà Nẵng: Cấp 2", "closing": "Tin phát lúc: 22h40",
+      "expect": { "provinces": ["Quảng Trị", "Huế", "Đà Nẵng", "Quảng Ngãi", "Gia Lai", "Đắk Lắk"], "levels": { "Quảng Trị": 1, "Đà Nẵng": 2 }, "rain": { "Gia Lai": [10, 30, 70], "Huế": [30, 70, 120] }, "communes": {}, "until": "2025-10-26T21:40:00.000Z" }
+    },
+    {
+      "url": "https://kttv.gov.vn//upload/thuyvan2/2025/11/18/dbqg_lqsl_20251118_1030.pdf",
+      "number": "Số: LQSL_1080/10h30/DBQG", "date": "Hà Nội, ngày 18 tháng 11 năm 2025",
+      "title": "TIN CẢNH BÁO LŨ QUÉT, SẠT LỞ ĐẤT, SỤT LÚN ĐẤT DO MƯA LŨ HOẶC DÒNG CHẢY TRÊN KHU VỰC CÁC TỈNH/THÀNH PHỐ TỪ HÀ TĨNH ĐẾN KHÁNH HÒA",
+      "rain": "Trong 03-06 giờ tới, khu vực các tỉnh/thành phố trên tiếp tục có mưa với lượng mưa tích lũy phổ biến như sau: khu vực từ Hà Tĩnh đến TP.Huế 10-30mm, có nơi 50mm; khu vực TP. Đà Nẵng đến Khánh Hòa 40-80mm, có nơi trên 100mm.",
+      "risk": "tại nhiều xã/phường.",
+      "level": "Cấp 1; TP. Huế và TP. Đà Nẵng: Cấp 2.", "closing": "Tin phát lúc: 10h30",
+      "expect": { "provinces": ["Hà Tĩnh", "Quảng Trị", "Huế", "Đà Nẵng", "Quảng Ngãi", "Gia Lai", "Đắk Lắk", "Khánh Hòa"], "levels": { "Quảng Trị": 1, "Huế": 2, "Đà Nẵng": 2 }, "rain": { "Quảng Trị": [10, 30, 50], "Gia Lai": [40, 80, 100] }, "communes": {}, "until": "2025-11-18T09:30:00.000Z" }
+    },
+    {
+      "url": "https://kttv.gov.vn//upload/thuyvan2/2025/11/4/dbqg_lqsl_20251104_0630.pdf",
+      "number": "Số: LQSL_1041/06h30/DBQG", "date": "Hà Nội, ngày 04 tháng 11 năm 2025",
+      "title": "TIN CẢNH BÁO LŨ QUÉT, SẠT LỞ ĐẤT, SỤT LÚN ĐẤT DO MƯA LŨ HOẶC DÒNG CHẢY TRÊN KHU VỰC CÁC TỈNH /THÀNH PHỐ TỪ HÀ TĨNH TỚI TP. ĐÀ NẴNG",
+      "rain": "Trong 03-06 giờ tới, khu vực các tỉnh/thành phố trên tiếp tục có mưa với lượng mưa tích lũy phổ biến từ 20-50mm, có nơi trên 70mm.",
+      "risk": "tại nhiều xã/phường.",
+      "level": "Cấp 1; TP. Đà Nẵng: Cấp 2; TP. Huế: Cấp 3.", "closing": "Tin phát lúc: 06h30",
+      "expect": { "provinces": ["Hà Tĩnh", "Quảng Trị", "Huế", "Đà Nẵng"], "levels": { "Quảng Trị": 1, "Đà Nẵng": 2, "Huế": 3 }, "rain": { "Huế": [20, 50, 70] }, "communes": {}, "until": "2025-11-04T05:30:00.000Z" }
+    }
+  ]
+}
