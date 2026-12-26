@@ -5,6 +5,8 @@ import { NEEDS, coords, needName, outbox, payload, problems, send, showSos, smsL
 import { country } from './ban-do/country.js';
 import { isEn, t } from './ban-do/lang.js';
 import { ago, clock, when } from './ban-do/time.js';
+import { forecastChart } from './ban-do/forecast.js';
+import { readFavorites, toggleFavorite, LIMIT } from './ban-do/favorites.js';
 import { ENDPOINT } from './config.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE;
@@ -73,7 +75,8 @@ function render() {
   const times = Object.values(data).filter(Boolean).map((s) => s.at);
   $('stamp').textContent = times.length ? t(`Số liệu lúc ${when(Math.max(...times))}`, `Updated ${when(Math.max(...times))}, Vietnam time`) : '';
   gauge(waiting ? null : overall.level);
-  const open = new Set([...document.querySelectorAll('#risks details[open]')].map((d) => d.dataset.k));
+  const open = new Set([...document.querySelectorAll('#risks > details[open]')].map((d) => d.dataset.k));
+  const openCharts = new Set([...document.querySelectorAll('#risks .forecast-values[open]')].map((d) => d.closest('details[data-k]')?.dataset.k));
   $('risks').replaceChildren(...Object.entries(risks).map(([k, r]) => {
     const s = FROM[k]; const src = data[s]; const busy = !src && !failed[s];
     const word = r.level != null ? STEP[r.level] : r.state === 'none' ? t('Không theo dõi', 'Not tracked') : busy ? t('Đang lấy', 'Loading') : t('Không có số liệu', 'No data');
@@ -83,6 +86,11 @@ function render() {
       el('strong', { className: `word w${r.level ?? 'x'}`, textContent: word })),
     el('p', { textContent: r.detail ?? '' }),
     el('p', { className: 'small', textContent: `${SOURCES[s].name}.${r.level != null && src ? t(` Lúc ${when(src.at)}, ${ago(src.at)}.`, ` ${when(src.at)}, ${ago(src.at)}.`) : ''}` }));
+    if (k === 'rain' || k === 'river') {
+      const chart = forecastChart(el, k, src, Date.now());
+      const values = chart.querySelector('.forecast-values'); if (values) values.open = openCharts.has(k);
+      d.append(chart);
+    }
     d.dataset.k = k; d.open = open.has(k); return d;
   }));
   $('far-note').hidden = !place.far;
@@ -136,7 +144,7 @@ function setPlace(p, by) {
   if (by === 'chosen') { here = null; invite(spot ? null : 'ask'); }
   for (const k in failed) if (SOURCES[k].own) delete failed[k];
   restore();
-  render(); lowLine(); floodMap?.moved(); nation.paint(); refresh(); refreshSpot();
+  render(); renderFavorites(); lowLine(); floodMap?.moved(); nation.paint(); refresh(); refreshSpot();
 }
 function openPlace(pcode) {
   $('place-find').value = ''; $('place-province').value = ''; $('place-commune').hidden = true; $('place-dialog').showModal(); listPlaces();
@@ -144,6 +152,28 @@ function openPlace(pcode) {
 }
 $('place').onclick = () => openPlace();
 const pickPlace = (p) => { setPlace(p, 'chosen'); if ($('place-dialog').open) $('place-dialog').close(); $('top').scrollIntoView({ block: 'center' }); };
+let favorites = readFavorites(memory.get('favorites'));
+function renderFavorites() {
+  const saved = favorites.some(p => p.id === place.id);
+  $('favorite-toggle').textContent = saved ? t('Bỏ lưu nơi này', 'Remove this place') : t('Lưu nơi này', 'Save this place');
+  $('favorite-toggle').setAttribute('aria-pressed', String(saved));
+  $('favorite-toggle').disabled = !saved && favorites.length >= LIMIT;
+  $('favorite-list').replaceChildren(...favorites.map(p => {
+    const viewing = p.id === place.id;
+    const open = el('button', { type: 'button', className: 'favorite-place', textContent: fullName(p), disabled: viewing, onclick: () => pickPlace(p) });
+    if (viewing) open.setAttribute('aria-current', 'true');
+    const remove = el('button', { type: 'button', className: 'plain favorite-remove', textContent: t('Bỏ lưu', 'Remove'), onclick: () => {
+      favorites = toggleFavorite(favorites, p); memory.set('favorites', favorites); renderFavorites(); $('favorite-toggle').focus();
+    } });
+    remove.setAttribute('aria-label', t('Bỏ lưu ', 'Remove ') + fullName(p));
+    return el('li', {}, open, remove);
+  }));
+  $('favorite-empty').hidden = favorites.length > 0;
+}
+$('favorite-toggle').onclick = () => {
+  favorites = toggleFavorite(favorites, place); memory.set('favorites', favorites); renderFavorites();
+};
+renderFavorites();
 function listPlaces() {
   const q = $('place-find').value.trim(); const found = list && q ? search(list, q) : [];
   $('place-hint').textContent = !list ? t('Đang tải danh sách xã.', 'Loading the commune list.') : !q || found.length ? '' : t('Không thấy xã nào có tên này. Thử gõ tên mới sau khi sắp xếp tháng 7/2025.', 'No commune has this name. Try the new name used since the July 2025 mergers.');
