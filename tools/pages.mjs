@@ -79,6 +79,14 @@ ${zoom('sky')}
 <svg id="gauge" viewBox="0 0 92 190" role="img" aria-label="${T('Thước mức nguy hiểm', 'Danger gauge')}"></svg>
 </div>
 </section>
+<section aria-labelledby="h-favorites">
+<h2 id="h-favorites">${T('Nơi đã lưu', 'Saved places')}</h2>
+<div class="group pad">
+<button type="button" id="favorite-toggle" class="plain" aria-pressed="false">${T('Lưu nơi này', 'Save this place')}</button>
+<p id="favorite-empty" class="small">${T('Lưu các địa phương bạn muốn xem lại trên thiết bị này.', 'Save places to revisit on this device.')}</p>
+<ul id="favorite-list" class="favorite-list"></ul>
+</div>
+</section>
 <section aria-labelledby="h-risk">
 <h2 id="h-risk">${T('Từng loại thiên tai ở nơi này', 'Each hazard here')}</h2>
 <div id="risks" class="group">${HAZARDS.map(([k, vi, en]) => `<details data-k="${k}"><summary><span class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="what"><b>${T(vi, en)}</b><span>${wait}</span></span><strong class="word wx">${T('Đang lấy', 'Loading')}</strong></summary></details>`).join('')}</div>
