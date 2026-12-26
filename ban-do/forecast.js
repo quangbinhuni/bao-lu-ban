@@ -34,13 +34,30 @@ export function forecastRows(kind, src, now) {
   if (!usable(src, kind === 'rain' ? 'weather' : 'river', now)) return [];
   if (kind === 'rain') {
     return (src.data.hourly ?? []).filter((x) => x.at > now && x.at <= now + 24 * HOUR)
-      .map(({ at, value }) => ({ label: new Date(at).toLocaleString(locale(), { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), value: valid(value) ? value : null }));
+      .map(({ at, value }) => {
+        const date = new Date(at);
+        const time = { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+        return {
+          label: date.toLocaleString(locale(), { ...time, day: '2-digit', month: '2-digit' }),
+          tick: date.toLocaleTimeString(locale(), time),
+          value: valid(value) ? value : null,
+        };
+      });
   }
   if (src.data.none) return [];
   const { days = [], mean = [] } = src.data;
   return days.map((day, i) => ({ day, value: valid(mean[i]) ? mean[i] : null }))
     .filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.day) && x.day >= vnDate(now)).slice(0, 7)
     .map(({ day, value }) => ({ label: day.slice(8) + '/' + day.slice(5, 7), value }));
+}
+
+// Giữ cùng mốc thấp nhất giữa các lần xem, để dự báo thấp không trông như lũ lớn.
+// Nếu vượt mốc đó, vẫn mở rộng thang để không cắt đỉnh dự báo.
+export function forecastScale(kind, src, rows) {
+  const q2 = src?.data?.q2;
+  const minimum = kind === 'rain' ? 10 : valid(q2) && q2 > 0 ? q2 : 1;
+  const peak = Math.max(0, ...rows.filter(r => valid(r.value)).map(r => r.value));
+  return { minimum, peak, max: Math.max(minimum, peak) };
 }
 
 export function forecastChart(el, kind, src, now) {
@@ -56,7 +73,7 @@ export function forecastChart(el, kind, src, now) {
     box.append(el('p', { className: 'small', textContent: t('Chưa có số liệu dự báo còn hạn để vẽ biểu đồ.', 'No fresh forecast data to display.') }));
     return box;
   }
-  const max = Math.max(1, ...rows.map((r) => r.value ?? 0));
+  const { minimum, peak, max } = forecastScale(kind, src, rows);
   const fmt = (v) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
   const chart = el('div', { className: 'forecast-bars', ariaHidden: 'true' });
   chart.style.setProperty('--columns', rows.length);
@@ -65,10 +82,16 @@ export function forecastChart(el, kind, src, now) {
     if (row.value !== null) bar.style.setProperty('--amount', (row.value / max * 100) + '%');
     const cell = el('div', { className: 'forecast-cell', title: row.label + ': ' + (row.value === null ? t('Thiếu dữ liệu', 'Missing data') : fmt(row.value) + ' ' + unit) }, bar);
     const selected = rows.length <= 7 || i === 0 || i === rows.length - 1 || i % 6 === 0;
-    cell.append(el('span', { className: 'forecast-tick', textContent: selected ? (kind === 'rain' ? row.label.slice(-5) : row.label) : '' }));
+    cell.append(el('span', { className: 'forecast-tick', textContent: selected ? (kind === 'rain' ? row.tick : row.label) : '' }));
     chart.append(cell);
   });
-  box.append(el('p', { className: 'small', textContent: t('Đỉnh biểu đồ: ', 'Chart maximum: ') + fmt(Math.max(...rows.filter(r => r.value !== null).map(r => r.value))) + ' ' + unit }), chart);
+  box.append(el('p', { className: 'small', textContent: t('Đỉnh dự báo: ', 'Forecast peak: ') + fmt(peak) + ' ' + unit }), chart);
+  const reference = kind === 'rain'
+    ? t('mốc tối thiểu 10 mm', 'minimum scale 10 mm')
+    : valid(src?.data?.q2) && src.data.q2 > 0
+      ? t(`mốc tối thiểu q2 = ${fmt(minimum)} m³/s (lũ thường gặp)`, `minimum scale q2 = ${fmt(minimum)} m³/s (typical flood)`)
+      : t('không có mốc q2', 'q2 unavailable');
+  box.append(el('p', { className: 'small', textContent: t('Toàn thang: ', 'Full scale: ') + fmt(max) + ' ' + unit + ' (' + reference + ').' }));
   const values = el('details', { className: 'forecast-values' }, el('summary', { textContent: t('Xem số liệu', 'View values') }));
   const table = el('table', {}, el('thead', {}, el('tr', {}, el('th', { scope: 'col', textContent: t('Thời điểm', 'Time') }), el('th', { scope: 'col', textContent: unit }))),
     el('tbody', {}, ...rows.map((r) => el('tr', {}, el('th', { scope: 'row', textContent: r.label }), el('td', { textContent: r.value === null ? t('Thiếu dữ liệu', 'Missing data') : fmt(r.value) })))));
