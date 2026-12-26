@@ -2,6 +2,7 @@
 // Mỗi hàm trả { at, data }: `at` là lúc nguồn cập nhật (nếu nguồn có nói) hoặc lúc tải về.
 import { RIVERS, fold, spots } from './places.js';
 import { POINTS } from './points.js';
+import { hourlyRain } from './forecast.js';
 
 const HOUR = 3600e3;
 const TIMEOUT = 15000;
@@ -72,7 +73,8 @@ const worst = (list) => { const max = (k) => Math.max(...list.map((x) => x[k]));
 
 export async function weather(place) {
   const now = Date.now();
-  return { at: now, data: worst(many(await json(weatherUrl(spots(place)))).map((r) => readWeather(r, now))) };
+  const list = many(await json(weatherUrl(spots(place))));
+  return { at: now, data: { ...worst(list.map((r) => readWeather(r, now))), hourly: hourlyRain(list, now) } };
 }
 export function readWeather(r, now) {
   const { time, precipitation, wind_speed_10m: wind, wind_gusts_10m: gust } = r.hourly;
