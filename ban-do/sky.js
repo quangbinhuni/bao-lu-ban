@@ -27,11 +27,3 @@ export async function radarTime(p, now = Date.now()) {
   const r = await get(`${PC}/stac/v1/search`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ collections: ['sentinel-1-rtc'], intersects: { type: 'Point', coordinates: [p.lon, p.lat] }, datetime: `${day(now - 14 * 864e5)}/${day(now)}`, sortby: [{ field: 'datetime', direction: 'desc' }], limit: 1 }) });
   const t = r.features?.[0]?.properties?.datetime; return t ? Date.parse(t) : null;
 }
-
-/** Điểm nhiệt vệ tinh VIIRS thấy trong ngày, qua NASA GIBS: một ảnh trong suốt phủ cả nước. */
-export function fires(ms, project) {
-  const box = [101, 5.5, 118.5, 24]; const nw = project({ lon: box[0], lat: box[3] }); const se = project({ lon: box[2], lat: box[1] });
-  const R = 20037508.342789244; const m = (p) => [(p.x * 2 - 1) * R, (1 - p.y * 2) * R]; const [x0, y1] = m(nw); const [x1, y0] = m(se);
-  const day = new Date(ms).toISOString().slice(0, 10); const w = 1100; const h = Math.round((w * (y1 - y0)) / (x1 - x0));
-  return { nw, se, day, url: `https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=VIIRS_NOAA20_Thermal_Anomalies_375m_All&STYLES=&FORMAT=image/png&TRANSPARENT=true&CRS=EPSG:3857&BBOX=${[x0, y0, x1, y1].map(Math.round)}&WIDTH=${w}&HEIGHT=${h}&TIME=${day}` };
-}

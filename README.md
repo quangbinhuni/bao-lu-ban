@@ -48,6 +48,7 @@ The [reader's page](https://quangbinhuni.github.io/bao-lu-ban/bulletin/) shows a
 - `ban-do/sources.js` reads the national flash-flood and landslide warnings, Open-Meteo weather, GloFAS rivers, waves, storms (GDACS) and earthquakes (USGS). `ban-do/sky.js` and `ban-do/satellite.js` read satellite images.
 - `ban-do/flood.js` simulates rising water in Le Thuy, Dong Ha and Dong Hoi.
 - `ban-do/prone.js` draws the flood-prone layer: where river floods seen about once in ten years, and very large rare ones, can reach, plus ground within 2 m of the nearest stream. It is computed ahead for the whole country (`maps/ngap/`, `maps/ngap/xa.json`, made by `tools/ngap.js` in a browser), is not live, and does not change the danger levels. Data: river flood hazard maps and Global Surface Water by the European Commission's Joint Research Centre (CC BY 4.0), and the GLO-30 HAND dataset by the Alaska Satellite Facility, derived from the Copernicus 30 m terrain model.
+- `ban-do/fire.js` draws the hot spot layer: places where the VIIRS sensors on NOAA-20 and NOAA-21 saw heat since yesterday, read from NASA GIBS without a key. Points less than 1 km apart are joined and low-confidence points are left out. A tap shows the time, the commune, the land cover (ESA WorldCover 2021, through Microsoft Planetary Computer) and how many of the seven days before were hot there. Heat can come from forest fires, field burning or factories, so this is satellite data, not a forest fire warning, and it does not change the danger levels.
 - The emergency button (`ban-do/sos.js`) appears only when the phone has measured its position (error up to 3 km) and the commune there is at one of the two highest levels. It offers a call to 112 first, then a text message with the coordinates. The email channel is a drill and is switched off; no rescue team receives anything from this app.
 - `server/Code.gs` is the drill's receiver, a Google Apps Script that only writes to the mailbox of the person who deploys it.
 
@@ -84,6 +85,7 @@ Map:
 - River floods come from a global model that runs once a day, not from gauges. There are no reservoir releases, tides or tsunami data.
 - The national map reads rain, wind and rivers at about eighty points. Choosing a commune reads that commune itself.
 - The flood-prone layer was compared with Sentinel-1 images of seven flooded areas in 2024 and 2025: 97 to 100% of the flood water seen lies inside the coloured area. It also colours 48 to 91% of the low land there, so it is wide on purpose. It ignores dykes, drains and storm surge.
+- The hot spot layer depends on about two rounds of satellite passes a day, and data arrives up to three hours later. Small fires, fires under cloud and fires between passes are missed.
 - The water levels in the simulation were tuned to the satellite image of 18 October 2020, so agreement with that day is not independent proof.
 - The national warning list and the Himawari images come from public pages through undocumented addresses. Permission is needed before wide use.
 - It has not been tested in a planned way on real phones yet.
@@ -107,4 +109,4 @@ This is an individual project. It is not a service of the university or of any g
 
 Code: MIT, see [LICENSE](LICENSE). The bulletins belong to their publisher.
 
-Data: National Center for Hydro-Meteorological Forecasting of Vietnam; Open-Meteo (CC BY 4.0, free for non-commercial use with a daily limit); GloFAS and Sentinel-1 (Copernicus); Himawari-9 (Japan Meteorological Agency); NASA GIBS; Copernicus DEM GLO-30; JRC Global Surface Water; Microsoft Planetary Computer; USGS; GDACS. Commune names and borders: thanglequoc/vietnamese-provinces-database 5.2.0 (MIT), original borders from sapnhap.bando.com.vn, updated to 20 September 2026.
+Data: National Center for Hydro-Meteorological Forecasting of Vietnam; Open-Meteo (CC BY 4.0, free for non-commercial use with a daily limit); GloFAS and Sentinel-1 (Copernicus); Himawari-9 (Japan Meteorological Agency); NASA GIBS, including VIIRS thermal anomalies; ESA WorldCover 2021 (CC BY 4.0); Copernicus DEM GLO-30; JRC Global Surface Water; Microsoft Planetary Computer; USGS; GDACS. Commune names and borders: thanglequoc/vietnamese-provinces-database 5.2.0 (MIT), original borders from sapnhap.bando.com.vn, updated to 20 September 2026.
