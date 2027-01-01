@@ -3,14 +3,15 @@ import { around, fullName, inline } from './places.js';
 import { join, t } from './lang.js';
 import { hazardName, levelName, advice } from './risk.js';
 import { HOME, clamp, draw, fit, project, readOutline, tileStore, unproject } from './vnmap.js';
-import { cloud, daylight, fires, frames, radar, radarTime } from './sky.js';
+import { cloud, daylight, frames, radar, radarTime } from './sky.js';
 import { causes, hotspots, ranked, regions, samples, summary } from './hot.js';
 import { riversAt, seasAt, weatherAt } from './sources.js';
 import { CAUTION, FAR, pointText, probe, proneLayer, shareText } from './prone.js';
-import { ago, dayText, moment, when } from './time.js';
+import { byProvince, cover, coverText, drawFires, group, history, historyText, inVietnam, mwText, pickFire, recent, sureText } from './fire.js';
+import { ago, moment, when } from './time.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE; const $ = (id) => document.getElementById(id);
-const LAYERS = { now: t('Tình hình', 'Warnings'), sky: t('Vệ tinh', 'Satellite'), prone: t('Dễ ngập', 'Flood-prone') };
+const LAYERS = { now: t('Tình hình', 'Warnings'), sky: t('Vệ tinh', 'Satellite'), prone: t('Dễ ngập', 'Flood-prone'), fire: t('Điểm nóng', 'Hot spots') };
 const KINDS = { storm: t('Mây dông', 'Storm clouds'), day: t('Ban ngày', 'Daylight'), radar: t('Mặt đất', 'Ground') };
 /** Tên ngắn để ghi ngay trên bản đồ. */
 const SHORT = { slide: t('Sạt lở, lũ quét', 'Landslide, flash flood'), river: t('Nước sông lên', 'River rising'), rain: t('Mưa to', 'Heavy rain'), wind: t('Gió mạnh', 'Strong wind'), sea: t('Sóng lớn', 'High waves'), storm: t('Bão', 'Storm'), quake: t('Động đất', 'Earthquake') };
@@ -22,7 +23,8 @@ export function country(app) {
   const { el, seg, memory } = app; const canvas = $('sky');
   let layerName = 'now'; let kind = 'storm'; let list = null; let listBad = false; let outline = null; let started = false; let asked = false;
   let view = { ...HOME, z: 0 }; let shots = []; let shotsAt = 0; let shotsBad = false; let film = null; let still = null;
-  let earth = null; let earthBad = false; let earthAt = null; let fire = null;
+  let earth = null; let earthBad = false; let earthAt = null;
+  let fire = null; let fireJob = null; let fireBad = false; let borders = null; // điểm nóng từ hôm qua, đã gộp; borders: ranh giới tỉnh dạng gốc
   let low = null; let lowJob = null; // vùng dễ ngập: danh sách ô ảnh và phần trăm đất của từng xã
   const own = {}; let hot = { spots: [], gaps: [] }; let map = null; let info = {}; let islands = [];
   const tiles = tileStore(() => paint());
@@ -30,7 +32,8 @@ export function country(app) {
   const size = () => [canvas.clientWidth || 340, canvas.clientHeight || 374];
   const sky = () => layerName === 'sky';
   const prone = () => layerName === 'prone';
-  const maxZoom = () => (sky() && kind === 'radar' ? 13 : prone() ? 11.5 : 9.5);
+  const hotspot = () => layerName === 'fire';
+  const maxZoom = () => (sky() && kind === 'radar' ? 13 : prone() || hotspot() ? 11.5 : 9.5);
   const free = () => view.z > fit(...size()) + 0.05;
   const keep = () => { view = clamp(view, ...size(), maxZoom()); canvas.style.touchAction = free() ? 'none' : 'pan-y'; };
   const shot = () => film?.now ?? (kind === 'day' ? daylight(shots).at(-1) : shots.at(-1));
@@ -51,9 +54,9 @@ export function country(app) {
   function paint() {
     if (!started) return;
     keep();
-    const plain = prone();
-    info = draw(canvas, { view, layer: layer(), prone: plain && low ? proneLayer(low, view.z) : null, tiles, outline, regions: plain ? null : map, spots: plain ? [] : hot.spots, calls: plain ? [] : calls(), islands: plain ? [] : islands, storms: plain ? [] : (app.shared().storms?.data ?? []).filter((s) => s.lat > 0 && s.lat < 32 && s.lon > 95 && s.lon < 135), me: app.current(), places: list, fire }) ?? info;
-    const bar = $('sky-tape'); bar.hidden = layerName === 'now'; if (sky()) bar.textContent = tape(); if (plain) bar.textContent = !low ? (lowJob ? t('Đang mở bản đồ vùng dễ ngập', 'Opening the flood-prone map') : t('Không mở được bản đồ vùng dễ ngập', 'The flood-prone map did not open')) : t('Nơi nước lũ có thể tới, không phải tình hình lúc này', 'Where floods can reach, not the situation now');
+    const plain = prone() || hotspot(); const fires = hotspot() ? fire?.spots : null;
+    info = draw(canvas, { view, layer: layer(), prone: prone() && low ? proneLayer(low, view.z) : hotspot() ? { z: 6, url: () => null } : null, tiles, outline, regions: plain ? null : map, spots: plain ? [] : hot.spots, calls: plain ? [] : calls(), islands: plain ? [] : islands, storms: plain ? [] : (app.shared().storms?.data ?? []).filter((s) => s.lat > 0 && s.lat < 32 && s.lon > 95 && s.lon < 135), me: app.current(), places: list, heat: fires && ((c, v) => drawFires(c, fires, { ...v, round: fire.round })) }) ?? info;
+    const bar = $('sky-tape'); bar.hidden = layerName === 'now'; if (sky()) bar.textContent = tape(); if (hotspot()) bar.textContent = fireTape(); if (prone()) bar.textContent = !low ? (lowJob ? t('Đang mở bản đồ vùng dễ ngập', 'Opening the flood-prone map') : t('Không mở được bản đồ vùng dễ ngập', 'The flood-prone map did not open')) : t('Nơi nước lũ có thể tới, không phải tình hình lúc này', 'Where floods can reach, not the situation now');
     bar.classList.toggle('wait', info.want > 0 && info.have + info.bad < info.want);
   }
 
@@ -72,8 +75,8 @@ export function country(app) {
   }
   function setLayer(k) {
     stop(); layerName = k; seg($('layers'), LAYERS, k, setLayer);
-    $('sky-box').hidden = !sky(); $('legend-now').hidden = layerName !== 'now'; $('prone-box').hidden = !prone(); $('tap-now').hidden = layerName !== 'now';
-    if (sky()) setKind(kind); else { if (prone()) loadLow(); paint(); }
+    $('sky-box').hidden = !sky(); $('legend-now').hidden = layerName !== 'now'; $('prone-box').hidden = !prone(); $('fire-box').hidden = !hotspot(); $('tap-now').hidden = layerName !== 'now';
+    if (sky()) setKind(kind); else { if (prone()) loadLow(); if (hotspot()) loadFires(); paint(); }
   }
   function setKind(k) {
     stop(); kind = k; seg($('sky-kinds'), KINDS, kind, setKind);
@@ -100,14 +103,6 @@ export function country(app) {
   }
   function stop() { if (film) clearInterval(film.timer); film = null; $('sky-play').textContent = t('Xem mây ba giờ qua', 'Play the past three hours'); }
   $('sky-play').onclick = play;
-  $('sky-fire').onchange = (e) => {
-    const note = $('fire-note'); if (!e.target.checked) { fire = null; note.textContent = ''; paint(); return; }
-    // Trước 14 giờ vệ tinh chưa bay qua đủ, lấy ngày hôm trước.
-    const mine = fire = { ...fires(Date.now() - 7 * HOUR, project), img: new Image(), ok: false }; note.textContent = t('Đang lấy điểm cháy.', 'Loading fire spots.');
-    mine.img.onload = () => { if (fire !== mine) return; mine.ok = true; const d = dayText(Date.parse(mine.day)); note.textContent = t(`Chấm đỏ nhỏ là chỗ nóng vệ tinh thấy ngày ${d}: cháy rừng, đốt rẫy hoặc nhà máy. Nguồn: NASA.`, `Small red dots are hot spots seen on ${d}: forest fires, field burning or factories. Source: NASA.`); paint(); };
-    mine.img.onerror = () => { if (fire === mine) note.textContent = t('Không lấy được điểm cháy.', 'Fire spots did not load.'); };
-    mine.img.src = mine.url;
-  };
 
   // ---------- Tình hình ----------
   const pack = (r) => ({ at: r.at, data: r.data.map(({ place, ...x }) => ({ id: place.id, ...x })) });
@@ -173,6 +168,48 @@ export function country(app) {
   /** Mở lớp vùng dễ ngập ngay tại một xã. */
   function showLow(p) { setLayer('prone'); view = { ...project(p), z: 10 }; paint(); $('country').scrollIntoView({ behavior: 'smooth' }); }
 
+  // ---------- Điểm nóng ----------
+  function fireTape() {
+    if (!fire) return fireBad ? t('Không lấy được điểm nóng', 'Hot spots did not load') : t('Đang lấy điểm nóng', 'Loading hot spots');
+    return fire.round ? t(`Lượt vệ tinh mới nhất: ${when(fire.round)}, ${ago(fire.round)}`, `Latest satellite pass: ${when(fire.round)}, ${ago(fire.round)}`) : t('Chưa có lượt vệ tinh nào', 'No satellite pass yet');
+  }
+  async function loadFires() {
+    if (fireJob || (fire && Date.now() - fire.at < 15 * MINUTE)) { sayFires(); return; }
+    fireBad = false; sayFires();
+    fireJob = (async () => {
+      const [raw, got] = await Promise.all([borders ?? app.file('maps/vn.json').then((r) => r.json()), recent()]); borders = raw;
+      const mine = inVietnam(raw, got.points); const spots = group(mine);
+      fire = { at: got.at, part: got.part, spots, weak: mine.filter((p) => p.sure === 0).length, round: got.round };
+    })().catch(() => { fireBad = true; }).finally(() => { fireJob = null; sayFires(); paint(); });
+  }
+  function sayFires() {
+    const n = fire?.spots.length ?? 0; const top = fire ? byProvince(fire.spots) : [];
+    $('fire-h').textContent = !fire ? (fireBad ? t('Chưa lấy được điểm nóng', 'Hot spots did not load') : t('Đang lấy điểm nóng', 'Loading hot spots')) : n ? t(`${n} chỗ nóng từ hôm qua tới giờ`, `${n} hot ${n > 1 ? 'spots' : 'spot'} since yesterday`) : t('Không thấy chỗ nóng nào từ hôm qua tới giờ', 'No hot spots since yesterday');
+    $('fire-note').textContent = !fire ? (fireBad ? t('Kiểm tra mạng rồi bấm lại nút Điểm nóng.', 'Check your connection and press Hot spots again.') : '') : [
+      fire.part ? t('Thiếu một phần số liệu, con số thật có thể cao hơn.', 'Some data is missing, so the real number may be higher.') : '', fireBad ? t('Lần lấy mới nhất bị lỗi, đây là số liệu cũ.', 'The latest update failed; this is older data.') : '',
+      fire.weak ? t(`Đã bỏ ${fire.weak} điểm vệ tinh không chắc, thường do nắng chói.`, `${fire.weak} doubtful points, usually sun glare, were left out.`) : ''].filter(Boolean).join(' ');
+    $('fire-top').replaceChildren(...top.slice(0, 5).map((q) => el('button', { type: 'button', className: 'hot heat', onclick: () => { view = { ...project(q.top), z: 8.2 }; paint(); canvas.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+      el('strong', { className: 'count', textContent: String(q.n) }), el('span', {}, el('b', { textContent: q.name }), el('span', { className: 'why', textContent: t(`Mạnh nhất ${mwText(q.top.mw)}, thấy lúc ${when(q.top.last)}`, `Strongest ${mwText(q.top.mw)}, seen ${when(q.top.last)}`) })))));
+  }
+  let asking = 0;
+  async function openFire({ spot: s, crowd }) {
+    const mine = ++asking; const cut = (text) => el('p', { textContent: text }); const land = cut(t('Đang xem nền đất.', 'Checking the land cover.')); const past = cut(t('Đang xem bảy ngày trước.', 'Checking the previous seven days.'));
+    const go = el('button', { type: 'button', className: 'wide', hidden: true });
+    $('sheet-h').textContent = s.province;
+    $('sheet-body').replaceChildren(
+      el('section', { className: 'part heat' }, el('h3', { textContent: t('Vệ tinh thấy chỗ nóng', 'A satellite saw heat here') }),
+        cut(s.count > 1 && s.last > s.first ? t(`Từ ${when(s.first)} tới ${when(s.last)}, lần cuối ${ago(s.last)}.`, `From ${when(s.first)} to ${when(s.last)}, last seen ${ago(s.last)}.`) : t(`Lúc ${when(s.last)}, ${ago(s.last)}.`, `At ${when(s.last)}, ${ago(s.last)}.`)),
+        cut(t(`Nhiệt tỏa ra mạnh nhất ${mwText(s.mw)}. Độ tin cậy ${sureText(s.sure)}.`, `Peak heat output ${mwText(s.mw)}. Confidence: ${sureText(s.sure)}.`))),
+      land, past,
+      cut(t('Có thể là cháy rừng, đốt nương, đốt rơm rạ hoặc nhà máy. Vệ tinh không phân biệt được.', 'It may be a forest fire, field burning or a factory. The satellite cannot tell which.')),
+      el('p', { className: 'todo', textContent: t('Thấy khói hoặc lửa thật thì gọi 114.', 'If you see real smoke or fire, call 114.') }),
+      el('p', { className: 'small', textContent: `${crowd > 0 ? t(`Còn ${crowd} chỗ nóng khác sát đây, phóng to để tách ra. `, `${crowd} more hot ${crowd > 1 ? 'spots are' : 'spot is'} close by; zoom in to separate them. `) : ''}${t('Vị trí có thể lệch vài trăm mét. Lửa nhỏ, lửa dưới mây hoặc giữa hai lượt bay thì vệ tinh không thấy. Nguồn: NASA, cảm biến VIIRS trên NOAA-20 và NOAA-21; nền đất: ESA WorldCover 2021.', 'The position can be off by a few hundred metres. Small fires, fires under cloud and fires between passes are missed. Source: NASA, VIIRS on NOAA-20 and NOAA-21; land cover: ESA WorldCover 2021.')}` }), go);
+    $('sheet').showModal(); $('sheet').scrollTop = 0; const still = () => mine === asking && $('sheet').open;
+    app.locate(s).then((found) => { if (!still() || !found) return; $('sheet-h').textContent = fullName(found.place); go.textContent = t(`Xem tình hình ở ${inline(found.place)}`, `See conditions in ${inline(found.place)}`); go.hidden = false; go.onclick = () => { $('sheet').close(); app.choose(found.place); }; }).catch(() => {});
+    cover(s).catch(() => null).then((c) => { if (still()) land.textContent = coverText(c); });
+    history(s).catch(() => null).then((h) => { if (still()) past.textContent = historyText(h); });
+  }
+
   // ---------- Kéo, phóng, chạm ----------
   const fingers = new Map(); let grab = null;
   const spot = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -194,6 +231,7 @@ export function country(app) {
   canvas.onpointerup = lift; canvas.onpointercancel = lift;
   function tap(p) {
     if (prone()) { openLow(world(p)); return; }
+    if (hotspot()) { const hit = fire && info.at ? pickFire(fire.spots, { at: info.at, z: view.z }, p) : null; if (hit) openFire(hit); return; }
     const hit = info.pick?.(p); if (!hit) return;
     const near = !hit.place && list && view.z >= 7 ? around(list, unproject(world(p)), 1)[0] : null;
     const key = hit.key ?? (hit.place.type === 2 ? hit.place.id : hit.place.pcode);

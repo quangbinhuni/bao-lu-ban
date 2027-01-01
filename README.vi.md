@@ -21,6 +21,10 @@ Chỉ khi máy đã đo được vị trí (sai số tối đa 3 km) và xã ở
 
 Lớp này cho biết nước lũ có thể tới đâu, không phải tình hình lúc này, và không làm thay đổi mức nguy hiểm. Nó ghép bản đồ nguy cơ lũ sông của Trung tâm Nghiên cứu chung châu Âu (JRC, giấy phép CC BY 4.0) với đất cao không quá 2 m so với sông suối gần nhất (số liệu HAND của ASF, từ địa hình Copernicus 30 m). So với ảnh ra-đa của bảy vùng ngập năm 2024 và 2025, 97 tới 100% nước lũ nằm trong vùng tô màu; vùng tô cũng khá rộng, và chưa tính đê, cống, nước biển dâng. Cách tính ở `tools/ngap.js`.
 
+## Điểm nóng
+
+Lớp này hiện những chỗ mà cảm biến VIIRS trên vệ tinh NOAA-20 và NOAA-21 thấy nóng từ hôm qua tới giờ, đọc thẳng từ NASA GIBS, không cần khóa. Các điểm cách nhau dưới 1 km được gộp làm một, điểm có độ tin cậy thấp thì bỏ. Chạm vào một chấm để xem giờ thấy, xã, nền đất (ESA WorldCover 2021) và trong bảy ngày trước có bao nhiêu ngày cũng nóng. Chỗ nóng có thể là cháy rừng, đốt nương, đốt rơm rạ hoặc nhà máy, nên đây là số liệu vệ tinh, không phải cảnh báo cháy rừng, và không làm thay đổi mức nguy hiểm. Mỗi ngày chỉ có khoảng hai lượt bay, số liệu về chậm tới ba giờ; lửa nhỏ, lửa dưới mây hoặc giữa hai lượt bay thì không thấy. Mã ở `ban-do/fire.js`.
+
 ## Hai tiếng, một giao diện
 
 - `/` tự chọn: máy đặt múi giờ Việt Nam thì hiện tiếng Việt, nơi khác hiện tiếng Anh. Việc chọn làm ngay trên máy, không tra địa chỉ mạng.
@@ -101,4 +105,4 @@ ThS. Hoàng Anh Vũ, ngành Khoa học môi trường, giảng viên Bộ môn S
 ## Nguồn và giấy phép
 Mã nguồn MIT, xem [LICENSE](LICENSE). Bản tin thuộc về cơ quan phát hành.
 
- Số liệu: Trung tâm Dự báo khí tượng thủy văn quốc gia; Open-Meteo (CC BY 4.0, miễn phí cho việc phi thương mại, có hạn mức mỗi ngày); GloFAS và Sentinel-1 (Copernicus); Himawari-9 (Cơ quan Khí tượng Nhật Bản); NASA GIBS; Copernicus DEM GLO-30; JRC Global Surface Water; Microsoft Planetary Computer; USGS; GDACS. Danh sách và ranh giới xã: thanglequoc/vietnamese-provinces-database 5.2.0 (MIT), ranh giới gốc từ sapnhap.bando.com.vn, cập nhật tới 20/9/2026.
+ Số liệu: Trung tâm Dự báo khí tượng thủy văn quốc gia; Open-Meteo (CC BY 4.0, miễn phí cho việc phi thương mại, có hạn mức mỗi ngày); GloFAS và Sentinel-1 (Copernicus); Himawari-9 (Cơ quan Khí tượng Nhật Bản); NASA GIBS, gồm điểm nóng VIIRS; ESA WorldCover 2021 (CC BY 4.0); Copernicus DEM GLO-30; JRC Global Surface Water; Microsoft Planetary Computer; USGS; GDACS. Danh sách và ranh giới xã: thanglequoc/vietnamese-provinces-database 5.2.0 (MIT), ranh giới gốc từ sapnhap.bando.com.vn, cập nhật tới 20/9/2026.

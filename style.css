@@ -55,7 +55,13 @@ main{display:grid;gap:34px;padding-block:6px 24px}
 .invite p{flex:1;margin:0;font-size:15px;line-height:1.38}
 .invite button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--tint);color:var(--on);font-weight:600;font-size:16px}
 .keys{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}.keys li{display:flex;align-items:center;gap:7px}
-.keys i{width:26px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 13px/1 system-ui,sans-serif;color:#13232b;border:1px solid #13232b55}.k0{background:#79bfa9}.k1{background:#f4c430}.k2{background:#ef7d22}.keys .k3{background:#d3141f;color:#fff}.kx{background:repeating-linear-gradient(135deg,#d3dadd 0 4px,#7d8b92 4px 6px)}
+.keys i{width:26px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 13px/1 system-ui,sans-serif;color:#13232b;border:1px solid #13232b55}.k0{background:#79bfa9}.k1{background:#f4c430}.k2{background:#ef7d22}.keys .h1,.keys .h2{width:15px;height:15px;border-radius:50%}
+.keys .h1{background:#d3141f;border-color:#5d060b}
+.keys .h2{background:#ff9d5c;border-color:#a3420b}
+.hot.heat{width:100%;grid-template-columns:52px minmax(0,1fr) 16px}
+.count{font-size:22px;font-weight:800;text-align:center}
+.part.heat{border-left-color:#d3141f}
+.keys .k3{background:#d3141f;color:#fff}.kx{background:repeating-linear-gradient(135deg,#d3dadd 0 4px,#7d8b92 4px 6px)}
 .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}
 .tick{display:flex;align-items:center;gap:10px;margin:0;min-height:44px}.tick input{width:22px;height:22px;accent-color:var(--tint)}
 #fire-note:empty,#place-hint:empty,#locate-note:empty,#cause:empty,#advice:empty,#stamp:empty{display:none}

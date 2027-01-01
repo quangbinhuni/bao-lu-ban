@@ -54,7 +54,7 @@ const MARK = ['', '!', '!!', '!!!'];
 function stripes(c) { const p = document.createElement('canvas'); p.width = 8; p.height = 8; const x = p.getContext('2d'); x.fillStyle = '#d3dadd'; x.fillRect(0, 0, 8, 8); x.strokeStyle = '#7d8b92'; x.lineWidth = 2; x.beginPath(); x.moveTo(-2, 10); x.lineTo(10, -2); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6); x.stroke(); return c.createPattern(p, 'repeat'); }
 
 /** regions: Map vùng, null khi còn đang tải. calls: các vùng cần ghi chữ ngay trên bản đồ, nặng nhất trước. */
-export function draw(canvas, { view, layer, prone, tiles, outline, regions, spots, calls, storms, islands, me, places, fire }) {
+export function draw(canvas, { view, layer, prone, tiles, outline, regions, spots, calls, storms, islands, me, places, heat }) {
   const w = canvas.clientWidth; const h = canvas.clientHeight; if (!w || !h) return null;
   const u = Math.min(2, devicePixelRatio || 1);
   if (canvas.width !== Math.round(w * u) || canvas.height !== Math.round(h * u)) { canvas.width = Math.round(w * u); canvas.height = Math.round(h * u); }
@@ -68,7 +68,6 @@ export function draw(canvas, { view, layer, prone, tiles, outline, regions, spot
     const z = Math.max(layer.min, Math.min(layer.max, Math.round(view.z + (u > 1 ? 0.6 : 0.2))));
     c.imageSmoothingEnabled = true;
     RASTER(view, w, h, z, (x, y, px, py, size) => { const t = tiles(layer.url(z, x, y)); want++; if (t.ok) { have++; c.drawImage(t.img, px, py, size + 0.6, size + 0.6); } else if (t.bad) bad++; });
-    if (fire?.ok) { const [x0, y0] = at(fire.nw); const [x1, y1] = at(fire.se); c.drawImage(fire.img, x0, y0, x1 - x0, y1 - y0); }
   }
   if (outline) {
     if (!sky) { world(); c.fillStyle = '#eceae3'; c.fill(outline.land, 'evenodd'); }
@@ -83,7 +82,7 @@ export function draw(canvas, { view, layer, prone, tiles, outline, regions, spot
     flat();
     for (const p of outline.isles) { const [x, y] = at(p); const l = regions?.get(p.key)?.level; c.fillStyle = sky ? '#fff' : l == null ? '#7d8b92' : ['#2f7f69', '#b98a00', '#c25a08', '#b5121b'][l]; c.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); }
   }
-  flat();
+  flat(); heat?.(c, { at, w, h, z: view.z });
   const used = []; const free = (b) => b[0] >= 2 && b[2] <= w - 2 && b[1] >= 2 && b[3] <= h - 2 && !used.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
   const text = (name, x, y, font, color) => {
     c.font = font; c.textBaseline = 'middle'; c.textAlign = 'center'; const tw = c.measureText(name).width; const b = [x - tw / 2 - 2, y - 9, x + tw / 2 + 2, y + 9];
@@ -150,5 +149,5 @@ export function draw(canvas, { view, layer, prone, tiles, outline, regions, spot
     world(); const hit = outline?.provinces.find((q) => c.isPointInPath(q.path, p.x * u, p.y * u, 'evenodd')); flat();
     return hit ? { key: hit.key } : null;
   };
-  return { pick, want, have, bad };
+  return { pick, at, want, have, bad };
 }
