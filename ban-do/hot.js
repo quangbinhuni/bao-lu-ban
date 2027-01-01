@@ -2,7 +2,7 @@
 import { fold, km, sameCommune } from './places.js';
 import { POINTS } from './points.js';
 import { join, t } from './lang.js';
-import { quakeRisk, rainRisk, riverRisk, seaRisk, slideRisk, stormRisk, usable, windRisk } from './risk.js';
+import { blankList, quakeRisk, rainRisk, riverRisk, seaRisk, slideRisk, stormRisk, usable, windRisk } from './risk.js';
 
 /** Nơi đọc mưa, gió, sông cho cả nước: vài xã mỗi tỉnh, sáu xã Quảng Trị và mười ba đặc khu. */
 const EXTRA = ['18880', '19333', '19009', '19249', '19360', '19588'];
@@ -20,7 +20,7 @@ export function warned(list, rows) {
 }
 
 /**
- * Trả { spots, gaps }. Mỗi điểm: nơi, mức cao nhất và từng lý do kèm nguồn.
+ * Trả { spots, gaps, blank }; blank: danh sách chính thức không nêu xã nào. Mỗi điểm: nơi, mức cao nhất và từng lý do kèm nguồn.
  * official: true là mức do cơ quan khí tượng đưa ra; còn lại là ước tính của ứng dụng.
  */
 export function hotspots(list, { official, weather, rivers, seas, storms, quakes }, now) {
@@ -41,7 +41,7 @@ export function hotspots(list, { official, weather, rivers, seas, storms, quakes
   use(storms, 'storms', t('bão', 'storms'), (s) => { for (const p of new Set([...points, ...s.data.map((x) => closest(list, x))])) add(p, 'storm', stormRisk(p, s, now), s); });
   use(quakes, 'quakes', t('động đất', 'earthquakes'), (s) => { for (const x of s.data) { const p = closest(list, x); add(p, 'quake', quakeRisk(p, { at: s.at, data: [x] }, now), s); } });
   for (const h of by.values()) h.why.sort((a, b) => b.level - a.level || b.official - a.official);
-  return { spots: [...by.values()].sort((a, b) => b.level - a.level || b.official - a.official || a.place.name.localeCompare(b.place.name, 'vi')), gaps };
+  return { spots: [...by.values()].sort((a, b) => b.level - a.level || b.official - a.official || a.place.name.localeCompare(b.place.name, 'vi')), gaps, blank: blankList(official, now) };
 }
 function closest(list, point) { let best = null; for (const p of list) { const d = km(p, point); if (!best || d < best.d) best = { p, d }; } return best.p; }
 

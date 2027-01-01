@@ -1,7 +1,7 @@
 // Màn hình đầu: bản đồ Việt Nam tả tình hình lúc này, tờ tin của từng vùng, và lớp ảnh vệ tinh.
 import { around, fullName, inline } from './places.js';
 import { join, t } from './lang.js';
-import { hazardName, levelName, advice } from './risk.js';
+import { blankText, hazardName, levelName, advice } from './risk.js';
 import { HOME, clamp, draw, fit, project, readOutline, tileStore, unproject } from './vnmap.js';
 import { cloud, daylight, frames, radar, radarTime } from './sky.js';
 import { causes, hotspots, ranked, regions, samples, summary } from './hot.js';
@@ -128,7 +128,7 @@ export function country(app) {
     if (!map || (busy() && !some)) { $('now').textContent = t('Đang xem tình hình cả nước', 'Checking all of Vietnam'); $('now-sub').textContent = t('Đang lấy số liệu.', 'Loading data.'); return; }
     const [, first, rest] = /^(.*?\.)(?:\s(.*))?$/.exec(summary(map, hot.gaps)); $('now').textContent = first;
     const s = app.shared(); const times = [s.official, s.storms, s.quakes, own.weather, own.rivers].filter(Boolean).map((x) => x.at);
-    $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}`;
+    $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}${hot.blank ? ` ${blankText(s.official, Date.now())}` : ''}`;
   }
   const badge = (level) => el('strong', { className: `word w${level ?? 'x'}`, textContent: level == null ? t('Chưa đủ số liệu', 'Not enough data') : levelName(level) });
   let more = false;
@@ -146,7 +146,7 @@ export function country(app) {
     const parts = r?.level > 0 ? r.why.map((w) => el('section', { className: `part p${w.level}` }, el('h3', {}, `${hazardName(w.kind)}: ${WORD[w.level]}`),
       el('p', { textContent: `${w.text} ${places(w)} ${UNTIL[w.kind](w)}` }), el('p', { className: 'todo', textContent: advice(w.kind, w.level) }),
       el('p', { className: 'small', textContent: `${w.official ? t('Cảnh báo chính thức của cơ quan khí tượng thủy văn quốc gia', 'Official warning from the national weather service') : t('Ước tính của ứng dụng', 'Estimate by this app')}, ${when(w.at)}.` })))
-      : [el('p', { textContent: !r ? t('Đang lấy số liệu.', 'Loading data.') : r.level === 0 ? t('Các nguồn đang theo dõi chưa thấy gì nguy hiểm ở đây. Mưa, gió, nước sông chỉ đọc ở vài nơi mỗi tỉnh, nên hãy mở đúng xã của mình để xem kỹ hơn.', 'No source sees danger here. Rain, wind and rivers are read at only a few points per province, so open your own commune for a closer look.') : t(`Chưa kết luận được vì đang thiếu số liệu ${hot.gaps.join('; ')}. Hãy nhìn trời, nhìn nước và nghe loa của xã.`, `No conclusion yet: data is missing for ${hot.gaps.join('; ')}. Watch the sky and the water, and listen to the commune loudspeakers.`) })];
+      : [el('p', { textContent: !r ? t('Đang lấy số liệu.', 'Loading data.') : r.level === 0 ? t('Các nguồn đang theo dõi chưa thấy gì nguy hiểm ở đây. Mưa, gió, nước sông chỉ đọc ở vài nơi mỗi tỉnh, nên hãy mở đúng xã của mình để xem kỹ hơn.', 'No source sees danger here. Rain, wind and rivers are read at only a few points per province, so open your own commune for a closer look.') + (hot.blank && !r.island ? ` ${blankText(app.shared().official, Date.now())}` : '') : t(`Chưa kết luận được vì đang thiếu số liệu ${hot.gaps.join('; ')}. Hãy nhìn trời, nhìn nước và nghe loa của xã.`, `No conclusion yet: data is missing for ${hot.gaps.join('; ')}. Watch the sky and the water, and listen to the commune loudspeakers.`) })];
     const go = (p, text) => el('button', { type: 'button', className: 'wide', textContent: text, onclick: () => { $('sheet').close(); app.choose(p); } });
     const lead = r?.island ?? touched ?? r?.lead;
     $('sheet-body').replaceChildren(badge(r ? r.level : null), ...parts, ...(lead ? [go(lead, t(`Xem kỹ ${inline(lead)}`, `See ${inline(lead)}`))] : []), ...(r?.island ? [] : [el('button', { type: 'button', className: 'plain full', textContent: t(`Chọn xã khác ở ${name}`, `Choose another commune in ${name}`), onclick: () => { $('sheet').close(); app.openPlace(key); } })]));

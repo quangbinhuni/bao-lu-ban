@@ -84,6 +84,7 @@ Phần bản đồ:
 - Lũ sông lấy từ mô hình toàn cầu, tính mỗi ngày một lần, so với hai mươi mốt năm đã qua của chính nơi đó. Không phải trạm đo. Chưa có số liệu xả hồ chứa, thủy triều, sóng thần.
 - Mô phỏng nước dâng chỉ có ở Lệ Thủy, Đông Hà, Đồng Hới. Mực nước được chỉnh theo chính ảnh vệ tinh ngày 18/10/2020 nên con số trùng khớp ngày đó chưa phải là kiểm chứng độc lập.
 - Ảnh mây có mười phút một lần và luôn ghi giờ chụp; ảnh ra-đa mặt đất vài ngày mới có một lần.
+- Khi danh sách lũ quét, sạt lở quốc gia trả lời nhưng không có xã nào, trang ghi đúng như vậy kèm giờ đọc. Trang không phân biệt được "chưa có cảnh báo" với "hệ thống đang ngừng" và nói rõ điều đó. Tỉnh chỉ xám khi có nguồn lỗi hoặc quá cũ.
 - Danh sách cảnh báo lũ quét và ảnh Himawari đọc từ trang công khai, qua đường dẫn không có tài liệu. Cần xin phép trước khi dùng rộng.
 - Thư cầu cứu chỉ là diễn tập. Không có đội cứu hộ nào nhận.
 

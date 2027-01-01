@@ -2,6 +2,7 @@
 // Đây là mức riêng của ứng dụng, KHÔNG phải "cấp độ rủi ro thiên tai" do Nhà nước công bố.
 import { kmTo, sameCommune } from './places.js';
 import { join, locale, t } from './lang.js';
+import { when } from './time.js';
 
 const HOUR = 3600e3;
 /** Số liệu cũ hơn mức này thì coi như không có. */
@@ -64,9 +65,13 @@ export function seaRisk(src, now) {
   return some(level, text, { detail: t(`24 giờ tới sóng cao nhất khoảng ${round(Math.round(wave * 2) / 2)} m ở vùng biển gần đây.`, `Highest waves in the next 24 hours: about ${round(Math.round(wave * 2) / 2)} m in the sea nearby.`) });
 }
 
+/** Danh sách chính thức đọc được nhưng không nêu xã nào. Không có nghĩa là an toàn. */
+export const blankList = (src, now) => usable(src, 'official', now) && !src.data.rows.length;
+export const blankText = (src, now) => t(`Danh sách lũ quét, sạt lở của cơ quan khí tượng không có xã nào, đọc lúc ${when(src.at, now)}. Có thể là chưa có cảnh báo, cũng có thể hệ thống đó đang ngừng.`, `The national flash flood and landslide list named no communes when read at ${when(src.at, now)}. There may be no warnings, or that system may be down.`);
 const WORDS = { 'trung bình': 1, cao: 2, 'rất cao': 3 };
 export function slideRisk(place, src, now) {
   if (!usable(src, 'official', now)) return missing(t('Chưa nhận được danh sách cảnh báo mới.', 'No fresh warning list yet.'));
+  if (blankList(src, now)) return some(0, t('Không có xã nào trong danh sách cảnh báo.', 'No commune is on the warning list.'), { blank: true, detail: `${blankText(src, now)} ${t('Không có tên không có nghĩa là chắc chắn an toàn.', 'Not being on it does not prove a place is safe.')}` });
   const hit = src.data.rows.filter((r) => sameCommune(place, r.commune, r.province));
   let level = 0; let words = [];
   for (const r of hit) for (const [kind, value] of [[t('lũ quét', 'flash floods'), r.flood], [t('sạt lở đất', 'landslides'), r.slide]]) {
@@ -134,7 +139,7 @@ export function overall(risks, { mainland = false } = {}) {
     return { level: null, title: known.length ? t('Chưa đủ số liệu', 'Not enough data') : t('Không có số liệu', 'No data'), advice: `${t('Hãy nhìn trời, nhìn nước và nghe loa của xã.', 'Watch the sky and the water, and listen to the commune loudspeakers.')} ${CALL()}`, gaps };
   }
   const cause = known.filter(([, r]) => r.level === level).map(([k]) => k);
-  return { level, title: levelName(level), advice: advice(level > 0 && cause.length === 1 ? cause[0] : null, level), cause: level ? cause : [], gaps, boats };
+  return { level, title: levelName(level), advice: advice(level > 0 && cause.length === 1 ? cause[0] : null, level), cause: level ? cause : [], gaps, boats, blank: Object.values(risks).some((r) => r.blank) };
 }
 
 /** Hoàng Sa, Trường Sa không xét lũ sông, lũ quét; sóng chỉ xét ở xã ven biển và đảo. */

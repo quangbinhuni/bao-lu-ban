@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { assess, overall, riverRisk, rainRisk, seaRisk, slideRisk, quakeRisk, stormRisk, shaking, windForce, windRisk, vnDate, MAX_AGE } from '../ban-do/risk.js';
+import { assess, blankText, overall, riverRisk, rainRisk, seaRisk, slideRisk, quakeRisk, stormRisk, shaking, windForce, windRisk, vnDate, MAX_AGE } from '../ban-do/risk.js';
 import { DEFAULT, RIVERS, TWINS, fold, fullName, locate, readPlaces, sameCommune, search } from '../ban-do/places.js';
-import { cellsAround, fromSnapshot, readOfficial, readRiver, readSea, readWeather, river as loadRiver, thresholds } from '../ban-do/sources.js';
+import { cellsAround, fromSnapshot, official as loadOfficial, readOfficial, readRiver, readSea, readWeather, river as loadRiver, thresholds } from '../ban-do/sources.js';
 import { hotspots, ranked, regions, samples, summary, warned } from '../ban-do/hot.js';
 import { POINTS } from '../ban-do/points.js';
 import { clamp, fit, project, unproject } from '../ban-do/vnmap.js';
@@ -72,10 +72,37 @@ test('cảnh báo chính thức: đúng tên, đúng tỉnh', () => {
   assert.equal(slideRisk(place('ta-rut'), src(row({ slide: 'Cực kỳ cao' })), now).level, null, 'mức lạ không được coi là an toàn');
   assert.equal(slideRisk(place('ta-rut'), src(row()), now + 4 * H).level, null, 'danh sách cũ');
 });
-test('danh sách trống trên cả nước không phải là "không có cảnh báo"', () => {
-  assert.equal(readOfficial([]), null);
-  assert.equal(readOfficial([null]), null);
-  assert.throws(() => readOfficial({ error: 1 }));
+const line = (o) => ({ commune_id_2cap: 1797, commune_name_2cap: 'Tà Rụt', provinceName_2cap: 'Quảng Trị', nguycosatlo: 'Cao', nguycoluquet: null, ngay_capnhat: `/Date(${now})/`, ...o });
+async function answer(...replies) { // mỗi lần hỏi một câu trả lời; hết thì lặp câu cuối
+  const real = globalThis.fetch; let i = 0; const asked = [];
+  globalThis.fetch = async (u, o) => { asked.push(o.body.get('date')); const r = replies[Math.min(i++, replies.length - 1)]; if (r instanceof Error) throw r; return new Response(typeof r === 'string' ? r : JSON.stringify(r), { status: r === 'hỏng' ? 500 : 200 }); };
+  try { return { got: await loadOfficial(now), asked }; } catch (error) { return { error, asked }; } finally { globalThis.fetch = real; }
+}
+test('danh sách chính thức: trống thì đọc là trống, hỏng thì vẫn là thiếu số liệu', async () => {
+  const empty = await answer([]); assert.deepEqual(empty.got, { at: now, data: { rows: [] } }); assert.equal(empty.asked.length, 3, 'hỏi đủ ba giờ rồi mới nói là trống');
+  const full = await answer([line()]); assert.equal(full.got.data.rows.length, 1); assert.equal(full.asked.length, 1);
+  const late = await answer([], [line()]); assert.equal(late.got.data.rows[0].commune, 'Tà Rụt', 'giờ này chưa có thì lấy giờ trước');
+  for (const bad of [new TypeError('mất mạng'), 'hỏng', '<html>', { error: 1 }, [null], [{ x: 1 }], [line({ ngay_capnhat: null })], [line({ commune_name_2cap: null })]]) assert.ok((await answer(bad)).error, `phải là lỗi: ${JSON.stringify(bad)}`);
+  assert.ok((await answer([], new TypeError('mất mạng'))).error, 'một giờ trống, giờ sau lỗi thì chưa kết luận là trống');
+  assert.ok((await answer([], [null], [])).error, 'có dòng lạ thì không gọi là trống');
+  assert.equal(readOfficial([]), null); assert.throws(() => readOfficial({ error: 1 }));
+});
+test('danh sách trống: nói rõ không có xã nào, không hứa an toàn, không làm nhẹ nguồn khác', () => {
+  const p = place('ta-rut'); const official = { at: now, data: { rows: [] } }; const d = { ...fromSnapshot(snap, p), official };
+  const calm = { ...d, weather: { at: now, data: { past: 0, next: 0, wind: 5, gust: 10 } }, river: { at: now, data: { none: true } }, storms: { at: now, data: [] }, quakes: { at: now, data: [] } };
+  const a = assess(p, calm, now); assert.equal(a.risks.slide.level, 0); assert.equal(a.overall.level, 0); assert.equal(a.overall.blank, true); assert.deepEqual(a.overall.gaps, []);
+  assert.match(a.risks.slide.text, /Không có xã nào trong danh sách/); assert.match(a.risks.slide.detail, /đọc lúc .*có thể hệ thống đó đang ngừng.*không có nghĩa là chắc chắn an toàn/);
+  assert.doesNotMatch(blankText(official, now), /an toàn/);
+  const wet = assess(p, { ...calm, weather: { at: now, data: { past: 250, next: 250, wind: 5, gust: 10 } } }, now); const before = assess(p, { ...calm, official: undefined, weather: { at: now, data: { past: 250, next: 250, wind: 5, gust: 10 } } }, now);
+  assert.ok(wet.overall.level >= 2); assert.equal(wet.overall.level, before.overall.level, 'mưa to vẫn nâng mức y như khi thiếu danh sách');
+  assert.equal(assess(p, calm, now + 4 * H).risks.slide.state, 'missing', 'quá ba giờ thì lại là thiếu số liệu'); assert.equal(assess(p, { ...calm, official: undefined }, now).overall.level, null);
+  assert.equal(assess(p, { ...calm, official: { at: now, data: { rows: [row({ commune: 'La Lay' })] } } }, now).overall.blank, false);
+  const far = assess(place('hoang-sa', '48'), calm, now).overall; assert.equal(far.blank, false, 'Hoàng Sa không xét lũ quét');
+});
+test('cả nước: danh sách trống thì hết xám, danh sách lỗi thì vẫn xám', () => {
+  const calm = { weather: { at: now, data: [] }, rivers: { at: now, data: [] }, seas: { at: now, data: [] }, storms: { at: now, data: [] }, quakes: { at: now, data: [] } };
+  const empty = hotspots(PLACES, { ...calm, official: { at: now, data: { rows: [] } } }, now); assert.deepEqual(empty.gaps, []); assert.equal(empty.blank, true); assert.ok([...regions(PLACES, empty).values()].every((r) => r.level === 0));
+  const lost = hotspots(PLACES, calm, now); assert.equal(lost.blank, false); assert.deepEqual(lost.gaps, ['lũ quét, sạt lở']); assert.ok([...regions(PLACES, lost).values()].every((r) => r.level === null));
 });
 test('động đất', () => {
   const p = place('khe-sanh'); const q = (mag, lat, lon, ago = 1) => ({ at: now, data: [{ mag, lat, lon, depth: 10, time: now - ago * H }] });
