@@ -10,12 +10,12 @@ Bản đồ tình hình lũ, sạt lở, bão của từng xã trên cả nướ
 
 Bản đồ Việt Nam tô màu theo tình hình lúc này: lũ quét, sạt lở, lũ sông, mưa, gió, sóng biển, bão, động đất. Đủ 34 tỉnh, thành phố và 3.321 xã, phường, đặc khu, gồm Hoàng Sa và Trường Sa. Có lớp ảnh vệ tinh, mô phỏng nước dâng ở ba vùng và nút cầu cứu.
 
-- `ban-do/risk.js`: mọi ngưỡng. `ban-do/hot.js`: gom tình hình theo tỉnh và đảo. `ban-do/country.js`, `ban-do/vnmap.js`: bản đồ đầu trang. `ban-do/sky.js`: ảnh vệ tinh. `ban-do/sources.js`: nơi lấy số liệu. `ban-do/places.js`: danh sách xã và tìm xã. `ban-do/points.js`: các điểm đọc sông có ngưỡng tính sẵn. `ban-do/flood.js`: mô hình nước dâng. `ban-do/sos.js`: tin cầu cứu.
+- `ban-do/risk.js`: mọi ngưỡng. `ban-do/hot.js`: gom tình hình theo tỉnh và đảo. `ban-do/country.js`, `ban-do/vnmap.js`: bản đồ đầu trang. `ban-do/khung.js`: khung bốn mục (Bản đồ, Cảnh báo, Đã lưu, Chuẩn bị), tờ lớp bản đồ, túi khẩn cấp. `ban-do/sky.js`: ảnh vệ tinh. `ban-do/sources.js`: nơi lấy số liệu. `ban-do/places.js`: danh sách xã và tìm xã. `ban-do/points.js`: các điểm đọc sông có ngưỡng tính sẵn. `ban-do/flood.js`: mô hình nước dâng. `ban-do/sos.js`: tin cầu cứu.
 - `maps/xa.json`, `maps/xa/`, `maps/vn.json`: tên và ranh giới xã, tỉnh, đảo, đã rút gọn để tải nhanh.
 - `server/Code.gs`: nơi nhận thư diễn tập, chạy bằng Google Apps Script, chỉ gửi về hộp thư của người triển khai.
 
 ### Khi nào hiện nút cầu cứu
-Chỉ khi máy đã đo được vị trí (sai số tối đa 3 km) và xã ở đó đang ở mức Nguy hiểm hoặc Rất nguy hiểm. Xem xã khác không làm nút đổi theo. Mất mạng hay thiếu số liệu giữa chừng thì nút được giữ, tối đa 24 giờ sau lần báo nguy hiểm cuối khi mở lại trang. Lúc thường chỉ có dòng gọi 112 ở cuối trang.
+Chỉ khi máy đã đo được vị trí (sai số tối đa 3 km) và xã ở đó đang ở mức Nguy hiểm hoặc Rất nguy hiểm. Xem xã khác không làm nút đổi theo. Mất mạng hay thiếu số liệu giữa chừng thì nút được giữ, tối đa 24 giờ sau lần báo nguy hiểm cuối khi mở lại trang. Lúc thường dòng gọi 112 nằm ở đầu mục Chuẩn bị.
 
 ## Vùng dễ ngập
 

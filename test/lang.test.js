@@ -54,7 +54,7 @@ test('trang tiếng Anh không còn sót chữ Việt ngoài tên riêng', () =>
   assert.deepEqual(keys(TEXT.vi).sort(), keys(TEXT.en).filter((k) => k !== 'meaning').sort());
 });
 test('mọi câu trong mã đều có đủ hai tiếng', () => {
-  for (const f of ['app.js', ...['country', 'hot', 'places', 'risk', 'sos', 'time', 'vnmap', 'water', 'map'].map((n) => `ban-do/${n}.js`)]) read(f).split('\n').forEach((l, i) => {
+  for (const f of ['app.js', ...['country', 'hot', 'places', 'risk', 'sos', 'time', 'vnmap', 'water', 'map', 'khung'].map((n) => `ban-do/${n}.js`)]) read(f).split('\n').forEach((l, i) => {
     const code = l.replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/.*$/, ''); if (/^\s*\*/.test(l) || !VI.test(code)) return;
     assert.ok(/\b(t|say|T)\(|^\s*\['|^\s*isle|\.name|name:|NEEDS|TYPES|WIDE|WORDS|normalize|const name = \['', 'trung/.test(code), `${f}:${i + 1} ${code.slice(0, 120)}`);
   });
