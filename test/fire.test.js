@@ -1,7 +1,7 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { byProvince, coverOf, coverText, group, history, historyText, inVietnam, isNew, mwText, pickFire, readTile, recent, since } from '../ban-do/fire.js';
+import { byProvince, coverOf, coverText, group, history, historyText, inVietnam, isNew, mwText, pickFire, readTile, recent, seenText, since } from '../ban-do/fire.js';
 import { setLang } from '../ban-do/lang.js';
 const raw = JSON.parse(readFileSync(new URL('../maps/vn.json', import.meta.url), 'utf8')); const real = globalThis.fetch;
 afterEach(() => { setLang('vi'); globalThis.fetch = real; });
@@ -58,4 +58,12 @@ test('bảy ngày trước không tính chính lần thấy này', async () => {
   globalThis.fetch = async (u) => { asked.push(/default\/([\d-]+)/.exec(u)[1]); return new Response(u.includes('2026-12-29') ? hot : new Uint8Array()); };
   assert.deepEqual(await history({ lat: 17.45, lon: 106.6, first: Date.parse('2026-12-31T06:12:00Z') }), { hot: 1, of: 7 }); assert.ok(!asked.includes('2026-12-31') && asked.includes('2026-12-24'));
   globalThis.fetch = async () => { throw new TypeError('x'); }; assert.equal(await history({ lat: 17.45, lon: 106.6, first: NOW }), null);
+});
+test('thấy từ hôm qua sang hôm nay thì nói rõ ngày', () => {
+  const now = Date.parse('2027-01-01T07:30:00Z'); const at = (x) => Date.parse(x);
+  const two = { first: at('2026-12-30T18:15:00Z'), last: at('2026-12-31T18:38:00Z'), count: 2 };
+  assert.equal(seenText(two, now), 'Từ 01:15 ngày 31/12/2026 tới 01:38 hôm nay, lần cuối 13 giờ trước.');
+  assert.equal(seenText({ ...two, first: at('2026-12-31T18:10:00Z') }, now), 'Từ 01:10 tới 01:38, lần cuối 13 giờ trước.');
+  assert.equal(seenText({ ...two, count: 1, first: two.last }, now), 'Lúc 01:38, 13 giờ trước.');
+  setLang('en'); assert.equal(seenText(two, now), 'From 01:15, 31 Dec 2026 to 01:38 today, last seen 13 h ago.');
 });

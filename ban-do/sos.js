@@ -7,7 +7,7 @@ const HOUR = 3600e3;
  * Nút cầu cứu chỉ hiện khi máy đã đo được vị trí và xã ở đó đang ở mức Nguy hiểm trở lên.
  * was: nút đang hiện. Khi mất số liệu thì giữ nút, chỉ cất đi khi có số liệu đủ và mức đã hạ.
  */
-export const showSos = (was, located, overall) => Boolean(located) && ((overall?.level ?? 0) >= 2 || (Boolean(was) && (overall?.level == null || overall.gaps.length > 0)));
+export const showSos = (was, located, overall) => Boolean(located) && ((overall?.level ?? 0) >= 2 || (Boolean(was) && (overall?.level == null || overall.gaps.length > 0 || Boolean(overall.blank))));
 /** Tin gửi đi luôn viết bằng tiếng Việt vì người nhận là người địa phương; bản tiếng Anh chỉ để người bấm hiểu. */
 export const NEEDS = ['Nước vào nhà', 'Cần lên chỗ cao', 'Có người già, trẻ nhỏ', 'Có người bị thương', 'Hết nước uống, thức ăn', 'Sạt lở, nhà sập'];
 const NEEDS_EN = ['Water in the house', 'Need higher ground', 'Older people or small children', 'Someone is injured', 'Out of drinking water or food', 'Landslide or collapsed house'];

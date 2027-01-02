@@ -26,7 +26,7 @@ const NAMES = [
 export function readOutline(raw) {
   const path = (rings) => { const out = new Path2D(); for (const r of rings) { let x = 0; let y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; const p = project({ lon: x / 100, lat: y / 100 }); if (i) out.lineTo(p.x, p.y); else out.moveTo(p.x, p.y); } out.closePath(); } return out; };
   return {
-    provinces: raw.provinces.map(([key, name, rings]) => ({ key, name, path: path(rings) })), land: path(raw.land),
+    provinces: raw.provinces.map(([key, name, rings]) => ({ key, name, path: path(rings) })), land: path(raw.land), around: path(raw.around ?? []),
     isles: raw.islands.flatMap(([key, pts]) => pts.map(([lon, lat]) => ({ key, ...project({ lat, lon }) }))),
   };
 }
@@ -57,16 +57,6 @@ const MARK = ['', '!', '!!', '!!!'];
 /** Sọc chéo cho nơi chưa có số liệu: nhìn là biết khác hẳn nơi an toàn. */
 function stripes(c, [paper, pen]) { const p = document.createElement('canvas'); p.width = 8; p.height = 8; const x = p.getContext('2d'); x.fillStyle = paper; x.fillRect(0, 0, 8, 8); x.strokeStyle = pen; x.lineWidth = 2; x.beginPath(); x.moveTo(-2, 10); x.lineTo(10, -2); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6); x.stroke(); return c.createPattern(p, 'repeat'); }
 
-// Dữ liệu đất nước láng giềng bị cắt ở 98-121 độ đông, 3-27 độ bắc. Phía bắc và tây bắc là đất liền nên tô tiếp màu đất;
-// phía đông, phía nam và góc tây nam cho mờ dần vào màu biển, thay vì hiện một đường cắt thẳng.
-function edges(c, at, w, h, sea, land) {
-  const [x0, y0] = at(project({ lon: 98, lat: 27 })); const [x1, y1] = at(project({ lon: 121, lat: 3 })); const deep = (x1 - x0) / 14; const coast = at(project({ lon: 98, lat: 17.6 }))[1];
-  c.fillStyle = land; if (y0 > 0) c.fillRect(0, 0, w, y0 + 1); if (x0 > 0) c.fillRect(0, 0, x0 + 1, coast);
-  const melt = (a, b, [x, y, ex, ey], from) => { if (ex <= x || ey <= y || ex <= 0 || ey <= 0 || x >= w || y >= h) return; const g = c.createLinearGradient(...a, ...b); g.addColorStop(0, from); g.addColorStop(1, `${from}00`); c.fillStyle = g; c.fillRect(x, y, ex - x, ey - y); };
-  melt([0, coast], [0, coast + deep], [0, coast, x0 + 1, h], land);
-  melt([x1, 0], [x1 - deep, 0], [x1 - deep, 0, w, h], sea); melt([0, y1], [0, y1 - deep], [0, y1 - deep, w, h], sea);
-}
-
 /** regions: Map vùng, null khi còn đang tải. calls: các vùng cần ghi chữ ngay trên bản đồ, nặng nhất trước. */
 export function draw(canvas, { view, layer, prone, tiles, outline, regions, spots, calls, storms, islands, me, places, heat, dark = false, blocked = [] }) {
   const P = dark && !prone ? DARK : LIGHT; const FILL = P.fill;
@@ -85,7 +75,7 @@ export function draw(canvas, { view, layer, prone, tiles, outline, regions, spot
     RASTER(view, w, h, z, (x, y, px, py, size) => { const t = tiles(layer.url(z, x, y)); want++; if (t.ok) { have++; c.drawImage(t.img, px, py, size + 0.6, size + 0.6); } else if (t.bad) bad++; });
   }
   if (outline) {
-    if (!sky) { world(); c.fillStyle = dark ? DARK.land : P.land; c.fill(outline.land, 'evenodd'); flat(); edges(c, at, w, h, dark ? DARK.sea : P.sea, dark ? DARK.land : P.land); }
+    if (!sky) { world(); c.fillStyle = dark ? DARK.land : P.land; c.fill(outline.around); c.fill(outline.land, 'evenodd'); }
     if (prone) { world(); c.fillStyle = '#fbfaf6'; for (const p of outline.provinces) c.fill(p.path, 'evenodd'); flat(); c.imageSmoothingEnabled = view.z < 9; RASTER(view, w, h, prone.z, (x, y, px, py, size) => { const url = prone.url(x, y); if (!url) return; const t = tiles(url); want++; if (t.ok) { have++; c.drawImage(t.img, px, py, size + 0.4, size + 0.4); } else if (t.bad) bad++; }); }
     const hatch = sky || prone ? null : stripes(c, P.none); if (hatch) hatch.setTransform(new DOMMatrix([1 / s, 0, 0, 1 / s, 0, 0]));
     for (const p of outline.provinces) {

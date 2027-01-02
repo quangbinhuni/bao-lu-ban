@@ -119,21 +119,25 @@ export async function riversAt(places) {
 
 /** Danh sách xã có nguy cơ lũ quét, sạt lở trong sáu giờ tới, từ hệ thống công khai của cơ quan khí tượng thủy văn. */
 export async function official(now = Date.now()) {
+  let odd = false;
   for (let back = 0; back < 3; back++) {
     const t = new Date(now + 7 * HOUR - back * HOUR).toISOString();
     const body = new URLSearchParams({ sogiodubao: '6', date: `${t.slice(0, 10)} ${t.slice(11, 13)}:00:00` });
     const list = await json('https://luquetsatlo.nchmf.gov.vn/LayerMapBox/getDSCanhbaoSLLQ', { method: 'POST', body });
     const got = readOfficial(list);
     if (got) return got;
+    if (list.length) odd = true;
   }
-  // Ba giờ liền không có dòng nào trên cả nước: không phân biệt được "không có cảnh báo" với "hệ thống ngừng".
-  throw new Error('Danh sách cảnh báo trống');
+  if (odd) throw new Error('Danh sách cảnh báo có dòng không đọc được');
+  // Ba giờ liền hệ thống trả lời đàng hoàng và không nêu xã nào. Giờ chưa tới cũng trả lời y như vậy, nên danh sách trống
+  // không chứng minh được là hệ thống đang chạy: risk.js ghi rõ điều đó, không nói là an toàn. `at` là lúc đọc.
+  return { at: now, data: { rows: [] } };
 }
 export function readOfficial(list) {
   if (!Array.isArray(list)) throw new Error('Danh sách cảnh báo sai dạng');
   const rows = list.filter(Boolean).map((x) => ({ code: x.commune_id_2cap, commune: x.commune_name_2cap ?? '', province: x.provinceName_2cap ?? '', slide: x.nguycosatlo, flood: x.nguycoluquet }));
   const times = list.filter(Boolean).map((x) => Number(/\d+/.exec(x.ngay_capnhat ?? '')?.[0])).filter(Number.isFinite);
-  return rows.length && times.length ? { at: Math.max(...times), data: { rows } } : null;
+  return rows.some((r) => r.commune && r.province) && times.length ? { at: Math.max(...times), data: { rows } } : null;
 }
 
 export async function quakes(now = Date.now()) {

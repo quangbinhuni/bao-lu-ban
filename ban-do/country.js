@@ -1,13 +1,13 @@
 // Màn hình đầu: bản đồ Việt Nam tả tình hình lúc này, tờ tin của từng vùng, và lớp ảnh vệ tinh.
 import { around, fullName, inline } from './places.js';
 import { join, t } from './lang.js';
-import { hazardName, levelName, advice } from './risk.js';
+import { blankText, hazardName, levelName, advice } from './risk.js';
 import { HOME, clamp, draw, fit, project, readOutline, tileStore, unproject } from './vnmap.js';
 import { cloud, daylight, frames, radar, radarTime } from './sky.js';
 import { causes, hotspots, ranked, regions, samples, summary } from './hot.js';
 import { riversAt, seasAt, weatherAt } from './sources.js';
 import { CAUTION, FAR, pointText, probe, proneLayer, shareText } from './prone.js';
-import { byProvince, cover, coverText, drawFires, group, history, historyText, inVietnam, mwText, pickFire, recent, sureText } from './fire.js';
+import { byProvince, cover, coverText, drawFires, group, history, historyText, inVietnam, mwText, pickFire, recent, seenText, sureText } from './fire.js';
 import { ago, moment, when } from './time.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE; const $ = (id) => document.getElementById(id);
@@ -135,7 +135,7 @@ export function country(app) {
     if (!map || (busy() && !some)) { $('now').textContent = t('Đang xem tình hình cả nước', 'Checking all of Vietnam'); $('now-sub').textContent = t('Đang lấy số liệu.', 'Loading data.'); return; }
     const [, first, rest] = /^(.*?\.)(?:\s(.*))?$/.exec(summary(map, hot.gaps)); $('now').textContent = first;
     const s = app.shared(); const times = [s.official, s.storms, s.quakes, own.weather, own.rivers].filter(Boolean).map((x) => x.at);
-    $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}`;
+    $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}${hot.blank ? t(' Danh sách lũ quét, sạt lở chính thức đang trống, chưa rõ vì sao.', ' The official flash flood and landslide list is empty; the reason is not known.') : ''}`;
   }
   const badge = (level) => el('strong', { className: `word w${level ?? 'x'}`, textContent: level == null ? t('Chưa đủ số liệu', 'Not enough data') : levelName(level) });
   /** Dấu như trên bản đồ: hình thoi là tin chính thức, hình tròn là ước tính. */
@@ -144,7 +144,7 @@ export function country(app) {
   function listHot() {
     const l = ranked(map); app.heard(l.length); $('hot-title').textContent = l.length ? t(`${l.length} nơi cần để ý`, `${l.length} ${l.length > 1 ? 'places' : 'place'} to watch`) : t('Các nơi cần để ý', 'Places to watch');
     $('hots').replaceChildren(...(l.length ? (more ? l : l.slice(0, 6)).map((r) => el('button', { type: 'button', className: 'hot', onclick: () => open(r.key) }, mark(r.level, r.official), el('span', {}, el('b', { textContent: r.name }), badge(r.level), el('span', { className: 'why', textContent: causes(r).slice(0, 3).map((w) => w.text).join(' ') }))))
-      : [el('p', { textContent: busy() ? t('Đang lấy số liệu.', 'Loading data.') : hot.gaps.length ? t('Chưa đủ số liệu để nói có nơi nào nguy hiểm hay không.', 'Not enough data to say whether anywhere is dangerous.') : t('Lúc này chưa có nơi nào.', 'None right now.') })]), ...(l.length > 6 && !more ? [el('button', { type: 'button', className: 'plain', textContent: t(`Xem cả ${l.length} nơi`, `See all ${l.length} places`), onclick: () => { more = true; listHot(); } })] : []));
+      : [el('p', { textContent: busy() ? t('Đang lấy số liệu.', 'Loading data.') : hot.gaps.length ? t('Chưa đủ số liệu để nói có nơi nào nguy hiểm hay không.', 'Not enough data to say whether anywhere is dangerous.') : t('Lúc này chưa có nơi nào.', 'None right now.') })]), ...(l.length > 6 && !more ? [el('button', { type: 'button', className: 'plain', textContent: t(`Xem cả ${l.length} nơi`, `See all ${l.length} places`), onclick: () => { more = true; listHot(); } })] : []), ...(hot.blank ? [el('p', { textContent: blankText(app.shared().official, Date.now()) })] : []));
   }
 
   // ---------- Tờ tin của một vùng ----------
@@ -155,7 +155,7 @@ export function country(app) {
     const parts = r?.level > 0 ? r.why.map((w) => el('section', { className: `part p${w.level}` }, el('h3', {}, `${hazardName(w.kind)}: ${WORD[w.level]}`),
       el('p', { textContent: `${w.text} ${places(w)} ${UNTIL[w.kind](w)}` }), el('p', { className: 'todo', textContent: advice(w.kind, w.level) }),
       el('p', { className: 'small', textContent: `${w.official ? t('Cảnh báo chính thức của cơ quan khí tượng thủy văn quốc gia', 'Official warning from the national weather service') : t('Ước tính của ứng dụng', 'Estimate by this app')}, ${when(w.at)}.` })))
-      : [el('p', { textContent: !r ? t('Đang lấy số liệu.', 'Loading data.') : r.level === 0 ? t('Các nguồn đang theo dõi chưa thấy gì nguy hiểm ở đây. Mưa, gió, nước sông chỉ đọc ở vài nơi mỗi tỉnh, nên hãy mở đúng xã của mình để xem kỹ hơn.', 'No source sees danger here. Rain, wind and rivers are read at only a few points per province, so open your own commune for a closer look.') : t(`Chưa kết luận được vì đang thiếu số liệu ${hot.gaps.join('; ')}. Hãy nhìn trời, nhìn nước và nghe loa của xã.`, `No conclusion yet: data is missing for ${hot.gaps.join('; ')}. Watch the sky and the water, and listen to the commune loudspeakers.`) })];
+      : [el('p', { textContent: !r ? t('Đang lấy số liệu.', 'Loading data.') : r.level === 0 ? t('Các nguồn đang theo dõi chưa thấy gì nguy hiểm ở đây. Mưa, gió, nước sông chỉ đọc ở vài nơi mỗi tỉnh, nên hãy mở đúng xã của mình để xem kỹ hơn.', 'No source sees danger here. Rain, wind and rivers are read at only a few points per province, so open your own commune for a closer look.') + (hot.blank && !r.island ? ` ${blankText(app.shared().official, Date.now())}` : '') : t(`Chưa kết luận được vì đang thiếu số liệu ${hot.gaps.join('; ')}. Hãy nhìn trời, nhìn nước và nghe loa của xã.`, `No conclusion yet: data is missing for ${hot.gaps.join('; ')}. Watch the sky and the water, and listen to the commune loudspeakers.`) })];
     const go = (p, text) => el('button', { type: 'button', className: 'wide', textContent: text, onclick: () => { $('sheet').close(); app.choose(p); } });
     const lead = r?.island ?? touched ?? r?.lead;
     $('sheet-body').replaceChildren(badge(r ? r.level : null), ...parts, ...(lead ? [go(lead, t(`Xem kỹ ${inline(lead)}`, `See ${inline(lead)}`))] : []), ...(r?.island ? [] : [el('button', { type: 'button', className: 'plain full', textContent: t(`Chọn xã khác ở ${name}`, `Choose another commune in ${name}`), onclick: () => { $('sheet').close(); app.openPlace(key); } })]));
@@ -209,7 +209,7 @@ export function country(app) {
     $('sheet-h').textContent = s.province;
     $('sheet-body').replaceChildren(
       el('section', { className: 'part heat' }, el('h3', { textContent: t('Vệ tinh thấy chỗ nóng', 'A satellite saw heat here') }),
-        cut(s.count > 1 && s.last > s.first ? t(`Từ ${when(s.first)} tới ${when(s.last)}, lần cuối ${ago(s.last)}.`, `From ${when(s.first)} to ${when(s.last)}, last seen ${ago(s.last)}.`) : t(`Lúc ${when(s.last)}, ${ago(s.last)}.`, `At ${when(s.last)}, ${ago(s.last)}.`)),
+        cut(seenText(s)),
         cut(t(`Nhiệt tỏa ra mạnh nhất ${mwText(s.mw)}. Độ tin cậy ${sureText(s.sure)}.`, `Peak heat output ${mwText(s.mw)}. Confidence: ${sureText(s.sure)}.`))),
       land, past,
       cut(t('Có thể là cháy rừng, đốt nương, đốt rơm rạ hoặc nhà máy. Vệ tinh không phân biệt được.', 'It may be a forest fire, field burning or a factory. The satellite cannot tell which.')),
