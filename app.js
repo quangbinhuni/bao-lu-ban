@@ -7,6 +7,8 @@ import { isEn, t } from './ban-do/lang.js';
 import { ago, clock, when } from './ban-do/time.js';
 import { forecastChart } from './ban-do/forecast.js';
 import { readFavorites, toggleFavorite, LIMIT } from './ban-do/favorites.js';
+import { shell } from './ban-do/khung.js';
+import { advice } from './ban-do/risk.js';
 import { ENDPOINT } from './config.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE;
@@ -46,23 +48,15 @@ const FROM = { slide: 'official', river: 'river', rain: 'weather', wind: 'weathe
 /** Nguồn nào cần cho nơi đang xem. */
 const needed = (s) => !(s === 'sea' && !place.coast) && !(s === 'river' && place.far);
 
+/** Cọc thủy chí: nước dâng tới đâu là mức tới đó. Cùng một chiều cao cho dải nước ngang thẻ. */
+const staff = (level) => `<i class="tide"></i><i class="post">${level == null ? '<b>?</b>' : '<i class="in"></i>'}</i>`;
 function gauge(level) {
-  const colors = ['#5fb4cc', '#f4c430', '#ef7d22', '#d3141f']; const h = 38; const top = 12;
-  const parts = [];
-  if (level != null) { const y = top + (3 - level) * h + h / 2; parts.push(`<path class="water" d="M0 ${y}q11.5-7 23 0t23 0 23 0 23 0V190H0Z"/>`); }
-  parts.push(`<rect class="post" x="28" y="${top - 6}" width="36" height="${h * 4 + 12}" rx="4"/>`);
-  for (let i = 3; i >= 0; i--) {
-    const y = top + (3 - i) * h; const on = level != null && i <= level;
-    parts.push(`<rect x="32" y="${y + 1.5}" width="28" height="${h - 3}" fill="${on ? colors[i] : '#dfe5e7'}"/><text x="46" y="${y + h / 2 + 6}" class="${on && i === 3 ? 'light' : ''}">${i + 1}</text>`);
-  }
-  if (level == null) parts.push(`<text x="46" y="${top + 2 * h + 14}" class="ask">?</text>`);
-  $('gauge').innerHTML = parts.join('');
+  if ($('gauge').dataset.at !== String(level)) { $('gauge').dataset.at = String(level); $('gauge').innerHTML = staff(level); }
   $('gauge').setAttribute('aria-label', level == null ? t('Chưa có mức', 'No level yet') : t(`Mức ${level + 1} trên 4: ${levelName(level)}`, `Level ${level + 1} of 4: ${levelName(level)}`));
 }
 
 const STEP = [t('Chưa thấy', 'None seen'), levelName(1), levelName(2), levelName(3)];
 function render() {
-  $('place-name').textContent = place.name;
   const { risks, overall } = assess(place, data, Date.now());
   const loading = !Object.keys(data).length && !Object.keys(failed).length;
   // Trong lúc nguồn cuối cùng còn đang tải thì chưa kết luận là thiếu số liệu.
@@ -94,7 +88,7 @@ function render() {
     d.dataset.k = k; d.open = open.has(k); return d;
   }));
   $('far-note').hidden = !place.far;
-  renderSources(); renderSos();
+  renderSources(); renderSos(); renderMine();
 }
 
 function renderSources() {
@@ -150,30 +144,72 @@ function openPlace(pcode) {
   $('place-find').value = ''; $('place-province').value = ''; $('place-commune').hidden = true; $('place-dialog').showModal(); listPlaces();
   getList().then(() => { fillProvinces(); listPlaces(); if (typeof pcode === 'string') { $('place-province').value = pcode; $('place-province').onchange(); $('place-commune').focus(); } }).catch(() => { $('place-hint').textContent = t('Chưa tải được danh sách xã. Kiểm tra mạng rồi thử lại.', 'The commune list did not load. Check your connection and try again.'); });
 }
-$('place').onclick = () => openPlace();
-const pickPlace = (p) => { setPlace(p, 'chosen'); if ($('place-dialog').open) $('place-dialog').close(); $('top').scrollIntoView({ block: 'center' }); };
+$('place').onclick = () => openPlace(); $('place-other').onclick = () => openPlace(); $('favorite-add').onclick = () => openPlace();
+const pickPlace = (p) => { setPlace(p, 'chosen'); if ($('place-dialog').open) $('place-dialog').close(); ui.go('map'); nation.center(p); };
 let favorites = readFavorites(memory.get('favorites'));
 function renderFavorites() {
   const saved = favorites.some(p => p.id === place.id);
   $('favorite-toggle').textContent = saved ? t('Bỏ lưu nơi này', 'Remove this place') : t('Lưu nơi này', 'Save this place');
   $('favorite-toggle').setAttribute('aria-pressed', String(saved));
   $('favorite-toggle').disabled = !saved && favorites.length >= LIMIT;
-  $('favorite-list').replaceChildren(...favorites.map(p => {
-    const viewing = p.id === place.id;
-    const open = el('button', { type: 'button', className: 'favorite-place', textContent: fullName(p), disabled: viewing, onclick: () => pickPlace(p) });
-    if (viewing) open.setAttribute('aria-current', 'true');
-    const remove = el('button', { type: 'button', className: 'plain favorite-remove', textContent: t('Bỏ lưu', 'Remove'), onclick: () => {
-      favorites = toggleFavorite(favorites, p); memory.set('favorites', favorites); renderFavorites(); $('favorite-toggle').focus();
-    } });
-    remove.setAttribute('aria-label', t('Bỏ lưu ', 'Remove ') + fullName(p));
-    return el('li', {}, open, remove);
-  }));
+  renderSaved(); renderMine();
   $('favorite-empty').hidden = favorites.length > 0;
 }
 $('favorite-toggle').onclick = () => {
   favorites = toggleFavorite(favorites, place); memory.set('favorites', favorites); renderFavorites();
 };
-renderFavorites();
+
+// ---------- Các nơi đã lưu: mỗi nơi một thẻ, cùng cách tính mức như nơi đang xem ----------
+const kept = {}; // số liệu riêng của từng nơi đã lưu, chỉ giữ khi trang còn mở
+const ownOf = (p) => (p.id === place.id ? { river: data.river, weather: data.weather, sea: data.sea } : kept[p.id] ?? {});
+function judge(p) {
+  const own = ownOf(p); const { risks, overall } = assess(p, { ...data, ...own }, Date.now());
+  const need = ['river', 'weather', 'sea'].filter((k) => !(k === 'sea' && !p.coast) && !(k === 'river' && p.far));
+  const busy = overall.level == null && need.some((k) => !own[k]) && (p.id === place.id ? need.some((k) => !data[k] && !failed[k]) : !kept[p.id]?.tried);
+  return { risks, overall, busy };
+}
+let keeping = false;
+async function refreshSaved() {
+  if (keeping) return; keeping = true;
+  try {
+    for (const p of [...favorites]) {
+      if (p.id === place.id) continue; const k = (kept[p.id] ??= {}); let fresh = false;
+      await Promise.all(['river', 'weather', 'sea'].filter((s) => !(s === 'sea' && !p.coast) && !(s === 'river' && p.far)).map(async (s) => {
+        if (k[s] && Date.now() - k[s].got < SOURCES[s].every) return; fresh = true;
+        try { k[s] = { ...await sources[s](p, memory), got: Date.now() }; } catch { /* giữ số cũ, risk.js tự bỏ khi quá hạn */ }
+      }));
+      k.tried = true; if (fresh) { renderSaved(); renderMine(); }
+    }
+  } finally { keeping = false; }
+}
+const reason = ({ risks, overall, busy }) => (busy ? t('Đang lấy số liệu.', 'Loading data.') : overall.level > 0 ? overall.cause.map((k) => risks[k].text).join(' ') : overall.level == null ? t(`Đang thiếu: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`, `Missing: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`) : overall.blank ? blankText(data.official, Date.now()) : '');
+function renderSaved() {
+  if (ui?.tab() !== 'saved') return;
+  const rows = favorites.map((p) => ({ p, ...judge(p) })).sort((a, b) => (b.overall.level ?? 0.5) - (a.overall.level ?? 0.5));
+  $('favorite-list').replaceChildren(...rows.map(({ p, ...j }) => {
+    const level = j.busy ? null : j.overall.level; const viewing = p.id === place.id;
+    const open = el('button', { type: 'button', className: 'favorite-place', onclick: () => pickPlace(p) }, el('b', { textContent: fullName(p) }), el('strong', { textContent: j.busy ? t('Đang lấy số liệu', 'Loading data') : j.overall.title }), ...(reason(j) && !j.busy ? [el('span', { textContent: reason(j) })] : []));
+    if (viewing) open.setAttribute('aria-current', 'true');
+    const post = el('div', { className: 'staff', ariaHidden: 'true' }); post.innerHTML = staff(level);
+    const remove = el('button', { type: 'button', className: 'favorite-remove', textContent: t('Bỏ lưu', 'Remove'), onclick: () => {
+      favorites = toggleFavorite(favorites, p); memory.set('favorites', favorites); renderFavorites(); $('favorite-add').focus();
+    } });
+    remove.setAttribute('aria-label', t('Bỏ lưu ', 'Remove ') + fullName(p));
+    const li = el('li', { className: 'card' }, post, open, remove); li.dataset.level = j.busy ? 'wait' : level ?? 'none'; return li;
+  }));
+}
+/** Mục Cảnh báo, phần của riêng mình: nơi đang xem rồi tới các nơi đã lưu. */
+function renderMine() {
+  if (ui?.tab() !== 'alerts' || $('scope-mine').hidden) return;
+  const all = [place, ...favorites.filter((p) => p.id !== place.id)];
+  $('mine').replaceChildren(...all.map((p) => {
+    const j = judge(p); const hot = Object.entries(j.risks).filter(([, r]) => r.level > 0).sort((a, b) => b[1].level - a[1].level);
+    return el('section', { className: 'group' }, el('h3', { textContent: fullName(p) }),
+      ...(hot.length ? hot.map(([k, r]) => el('div', { className: 'hot still' }, el('i', { className: `mk m${r.level}${k === 'slide' ? ' official' : ''}` }, el('span', { textContent: '!'.repeat(r.level) })), el('span', {}, el('b', { textContent: hazardName(k) }), el('strong', { className: `word w${r.level}`, textContent: STEP[r.level] }), el('span', { className: 'why', textContent: `${r.text} ${advice(k, r.level)}` })))) : []),
+      ...(hot.length && j.overall.level != null && !j.overall.gaps.length ? [] : [el('p', { textContent: j.busy ? t('Đang lấy số liệu.', 'Loading data.') : hot.length || j.overall.level == null ? reason({ ...j, overall: { ...j.overall, level: null } }) : [`${j.overall.title}.`, reason(j)].filter(Boolean).join(' ') })]));
+  }));
+}
+function setScope(k) { seg($('scope'), { all: t('Cả nước', 'All of Vietnam'), mine: t('Nơi của tôi', 'My places') }, k, setScope); $('scope-all').hidden = k !== 'all'; $('scope-mine').hidden = k !== 'mine'; if (k === 'mine') { renderMine(); refreshSaved(); } }
 function listPlaces() {
   const q = $('place-find').value.trim(); const found = list && q ? search(list, q) : [];
   $('place-hint').textContent = !list ? t('Đang tải danh sách xã.', 'Loading the commune list.') : !q || found.length ? '' : t('Không thấy xã nào có tên này. Thử gõ tên mới sau khi sắp xếp tháng 7/2025.', 'No commune has this name. Try the new name used since the July 2025 mergers.');
@@ -199,10 +235,10 @@ const askPosition = () => new Promise((ok, no) => {
 });
 /** Dải mời bật vị trí ở ngay trên bản đồ. Hộp hỏi của máy chỉ hiện sau khi người dùng bấm nút ở đây. */
 function invite(state, extra = '') {
-  const box = $('invite'); box.hidden = !state; if (!state) return;
+  const box = $('invite'); box.hidden = !state; $('set-place').textContent = spot ? fullName(spot.place) : t('Chưa bật', 'Off'); if (!state) return;
   const go = [t('Dùng vị trí', 'Use location'), () => useLocation()]; const choose = [t('Chọn xã', 'Choose place'), () => openPlace()]; const again = [t('Thử lại', 'Try again'), () => useLocation()]; const at = place.name;
   const [text, button] = {
-    ask: [t(`Đang xem ${at}. Bật vị trí để xem đúng nơi mình và có nút cầu cứu khi nguy hiểm.`, `Showing ${at}. Turn on location to see your area, with an SOS button when it is in danger.`), go],
+    ask: [t('Bật vị trí để xem đúng nơi mình và có nút cầu cứu khi nguy hiểm.', 'Turn on location to see your area, with an SOS button when it is in danger.'), go],
     finding: [t('Đang tìm vị trí. Nếu máy hỏi, hãy bấm cho phép.', 'Finding your location. If asked, choose Allow.'), null],
     denied: [t(`Máy chưa cho lấy vị trí, nên vẫn xem ${at}. Bật lại trong cài đặt trình duyệt, hoặc chọn xã.`, `Location is off, so this still shows ${at}. Turn it on in browser settings, or choose a place.`), choose],
     failed: [t(`Chưa lấy được vị trí, nên vẫn xem ${at}.`, `Your location was not found, so this still shows ${at}.`), again],
@@ -229,22 +265,25 @@ async function follow(first = false) {
     pinpoint(p, found); if (how === 'here' && spot && place.id !== found.place.id) { here = { lat: p.lat, lon: p.lon }; setPlace(found.place, 'here'); } else { if (spot || first) invite(spot ? null : 'ask'); render(); refreshSpot(); }
   } catch { if (first && how === 'chosen') invite('ask'); } finally { asking = false; }
 }
-async function useLocation() {
+/** quiet: tự lấy lúc mở trang, nên không kéo bản đồ cả nước đi chỗ khác. */
+async function useLocation(quiet = false) {
   if (asking) return; asking = true; $('locate-note').textContent = t('Đang tìm vị trí. Nếu máy hỏi, hãy bấm cho phép.', 'Finding your location. If asked, choose Allow.'); invite('finding');
   try {
     const p = await askPosition(); const found = await locate(await getList(), p, borders);
     if (!found) { invite('outside'); $('locate-note').textContent = t('Vị trí này ở ngoài Việt Nam. Hãy tự chọn xã.', 'You are outside Vietnam. Choose a commune below.'); return; }
     pinpoint(p, found); here = { lat: p.lat, lon: p.lon }; setPlace(found.place, 'here');
     if (p.acc > NEAR) invite('vague', Math.round(p.acc / 1000)); else invite(found.exact ? null : 'rough');
-    $('locate-note').textContent = ''; if ($('place-dialog').open) $('place-dialog').close();
+    $('locate-note').textContent = ''; if ($('place-dialog').open) $('place-dialog').close(); if (!quiet) nation.center(p);
   } catch (e) { const no = e?.code === 1; invite(no ? 'denied' : 'failed'); $('locate-note').textContent = no ? t('Máy chưa cho phép lấy vị trí. Hãy chọn xã ở dưới.', 'Location is off. Choose a commune below.') : t('Chưa lấy được vị trí. Hãy chọn xã ở dưới.', 'Your location was not found. Choose a commune below.'); } finally { asking = false; }
 }
-$('locate').onclick = () => useLocation();
+$('locate').onclick = () => useLocation(); $('map-locate').onclick = () => { scrollTo({ top: 0 }); useLocation(); }; $('set-locate').onclick = () => { $('settings-dialog').close(); ui.go('map'); useLocation(); };
 for (const d of document.querySelectorAll('dialog')) { d.querySelector('.close').onclick = () => d.close(); d.onclick = (e) => { if (e.target === d) d.close(); }; }
 
 // ---------- Cả nước ----------
 const seg = (box, items, current, pick) => box.replaceChildren(...Object.entries(items).map(([k, name]) => { const b = el('button', { type: 'button', textContent: name, onclick: () => pick(k) }); b.setAttribute('aria-pressed', String(k === current)); return b; }));
-const nation = country({ el, seg, file, memory, getList, shared: () => data, failed: () => failed, current: () => here ?? place, choose: pickPlace, openPlace, locate: async (p) => locate(await getList(), p, borders) });
+const ui = shell({ memory, opened: (k) => { if (k === 'saved') { renderSaved(); refreshSaved(); } if (k === 'alerts') renderMine(); } });
+const nation = country({ toMap: () => ui.go('map'), frame: () => ui.frame(), heard: (n) => { $('alert-count').hidden = !n; $('alert-count').textContent = n; }, el, seg, file, memory, getList, shared: () => data, failed: () => failed, current: () => here ?? place, choose: pickPlace, openPlace, locate: async (p) => locate(await getList(), p, borders) });
+ui.watch(() => nation.paint()); renderFavorites(); setScope('all'); ui.start();
 /** Dòng về vùng dễ ngập của xã đang xem: thông tin nền, không tính vào mức nguy hiểm. */
 async function lowLine() { const p = place; if (p.far) { $('low').hidden = true; return; } const text = await nation.share(p); if (p !== place) return; $('low').hidden = !text; $('low-text').textContent = text; }
 $('low-go').onclick = () => nation.showLow(place);
@@ -296,6 +335,8 @@ function openSos(practising) {
 }
 $('sos').onclick = (e) => { e.preventDefault(); openSos(false); };
 $('drill').onclick = () => openSos(true);
+for (const [id, d] of [['people-less', -1], ['people-more', 1]]) $(id).onclick = () => { $('people').value = Math.min(500, Math.max(1, Math.round(+$('people').value || 1) + d)); signal.id = undefined; fillSos(); };
+$('share').hidden = !navigator.share; $('share').onclick = () => navigator.share({ text: $('sms-text').textContent }).catch(() => {});
 $('real').onclick = () => { realNow = true; fillSos(); $('call').focus(); };
 $('sos-dialog').oninput = (e) => { if (e.target.id === 'to') memory.set('to', e.target.value); signal.id = undefined; fillSos(); };
 $('sos-dialog').addEventListener('close', () => { point = null; delete $('sos-point').dataset.why; }); // không giữ vị trí sau khi đóng
@@ -330,7 +371,7 @@ let retrying = false;
 async function retry() { const b = box.get(); if (!b || retrying || !navigator.onLine) return; retrying = true; try { await deliver(b); } finally { retrying = false; } }
 
 // ---------- Chạy ----------
-$('lang').addEventListener('click', () => memory.set('lang', isEn() ? 'vi' : 'en'));
+for (const a of document.querySelectorAll('.lang')) a.addEventListener('click', () => memory.set('lang', isEn() ? 'vi' : 'en'));
 function notice() {
   const n = $('notice'); n.hidden = navigator.onLine;
   n.textContent = t('Đang mất mạng. Số liệu không cập nhật được. Vẫn gọi và nhắn tin được nếu còn sóng điện thoại.', 'You are offline. Data cannot update. Calls and texts still work if you have phone signal.');
@@ -345,5 +386,5 @@ notice(); restore(); render(); refresh(); nation.refresh(); retry(); setTimeout(
 // Đã cho phép từ trước thì lấy vị trí luôn; chưa thì chỉ mời, không bật hộp hỏi khi mới vào.
 {
   const p = navigator.permissions?.query({ name: 'geolocation' }); const ask = () => invite('ask');
-  if (p) p.then((r) => (r.state === 'granted' ? (how === 'chosen' ? follow(true) : useLocation()) : r.state === 'denied' ? invite('denied') : ask())).catch(ask); else ask();
+  if (p) p.then((r) => (r.state === 'granted' ? (how === 'chosen' ? follow(true) : useLocation(true)) : r.state === 'denied' ? invite('denied') : ask())).catch(ask); else ask();
 }

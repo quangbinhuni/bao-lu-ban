@@ -7,7 +7,7 @@ import { cloud, daylight, frames, radar, radarTime } from './sky.js';
 import { causes, hotspots, ranked, regions, samples, summary } from './hot.js';
 import { riversAt, seasAt, weatherAt } from './sources.js';
 import { CAUTION, FAR, pointText, probe, proneLayer, shareText } from './prone.js';
-import { byProvince, cover, coverText, drawFires, group, history, historyText, inVietnam, mwText, pickFire, recent, sureText } from './fire.js';
+import { byProvince, cover, coverText, drawFires, group, history, historyText, inVietnam, mwText, pickFire, recent, seenText, sureText } from './fire.js';
 import { ago, moment, when } from './time.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE; const $ = (id) => document.getElementById(id);
@@ -18,7 +18,11 @@ const SHORT = { slide: t('Sạt lở, lũ quét', 'Landslide, flash flood'), riv
 const WORD = [0, 1, 2, 3].map((n) => levelName(n).toLowerCase());
 const UNTIL = { slide: (w) => t(`Tới khoảng ${when(w.at + 6 * HOUR)}.`, `Until about ${when(w.at + 6 * HOUR)}.`), river: () => t('Trong ba ngày tới.', 'Over the next three days.'), rain: () => t('Tính cả 24 giờ qua và 24 giờ tới.', 'Counting the past 24 hours and the next 24.'), wind: () => t('Trong 24 giờ tới.', 'Over the next 24 hours.'), sea: () => t('Trong 24 giờ tới.', 'Over the next 24 hours.'), storm: () => t('Theo vị trí bão lúc này.', 'Based on where the storm is now.'), quake: () => t('Trong 24 giờ qua.', 'In the past 24 hours.') };
 
-/** app: { el, seg, file, memory, getList, shared, failed, current, choose, openPlace } */
+/** Mỗi lớp một câu nói nó cho biết điều gì, hiện dưới tên lớp. */
+const ABOUT = { now: t('Mức nguy hiểm từng tỉnh, từng đảo', 'Danger level by province and island'), sky: t('Mây, mưa dông và ảnh ra-đa', 'Clouds, storms and radar'), prone: t('Nơi lũ có thể tràn tới', 'Where floods can reach'), fire: t('Chỗ vệ tinh thấy nóng', 'Where satellites see heat') };
+const night = globalThis.matchMedia?.('(prefers-color-scheme:dark)');
+
+/** app: { el, seg, file, memory, getList, shared, failed, current, choose, openPlace, toMap, frame, heard } */
 export function country(app) {
   const { el, seg, memory } = app; const canvas = $('sky');
   let layerName = 'now'; let kind = 'storm'; let list = null; let listBad = false; let outline = null; let started = false; let asked = false;
@@ -34,8 +38,10 @@ export function country(app) {
   const prone = () => layerName === 'prone';
   const hotspot = () => layerName === 'fire';
   const maxZoom = () => (sky() && kind === 'radar' ? 13 : prone() || hotspot() ? 11.5 : 9.5);
-  const free = () => view.z > fit(...size()) + 0.05;
-  const keep = () => { view = clamp(view, ...size(), maxZoom()); canvas.style.touchAction = free() ? 'none' : 'pan-y'; };
+  const pad = () => app.frame().pad;
+  const free = () => view.z > fit(...size(), pad()) + 0.05;
+  let low0 = null; // độ phóng khi thấy trọn cả nước ở lần vẽ trước: đang ở đó thì khung đổi cỡ vẫn thấy trọn
+  const keep = () => { const all = fit(...size(), pad()); if (low0 != null && view.z <= low0 + 0.02) view = { ...view, z: 0 }; low0 = all; view = clamp(view, ...size(), maxZoom(), pad()); canvas.style.touchAction = free() ? 'none' : 'pan-y'; };
   const shot = () => film?.now ?? (kind === 'day' ? daylight(shots).at(-1) : shots.at(-1));
   function layer() {
     if (!sky()) return null;
@@ -55,7 +61,7 @@ export function country(app) {
     if (!started) return;
     keep();
     const plain = prone() || hotspot(); const fires = hotspot() ? fire?.spots : null;
-    info = draw(canvas, { view, layer: layer(), prone: prone() && low ? proneLayer(low, view.z) : hotspot() ? { z: 6, url: () => null } : null, tiles, outline, regions: plain ? null : map, spots: plain ? [] : hot.spots, calls: plain ? [] : calls(), islands: plain ? [] : islands, storms: plain ? [] : (app.shared().storms?.data ?? []).filter((s) => s.lat > 0 && s.lat < 32 && s.lon > 95 && s.lon < 135), me: app.current(), places: list, heat: fires && ((c, v) => drawFires(c, fires, { ...v, round: fire.round })) }) ?? info;
+    info = draw(canvas, { view, dark: Boolean(night?.matches), blocked: app.frame().blocked, layer: layer(), prone: prone() && low ? proneLayer(low, view.z) : hotspot() ? { z: 6, url: () => null } : null, tiles, outline, regions: plain ? null : map, spots: plain ? [] : hot.spots, calls: plain ? [] : calls(), islands: plain ? [] : islands, storms: plain ? [] : (app.shared().storms?.data ?? []).filter((s) => s.lat > 0 && s.lat < 32 && s.lon > 95 && s.lon < 135), me: app.current(), places: list, heat: fires && ((c, v) => drawFires(c, fires, { ...v, round: fire.round })) }) ?? info;
     const bar = $('sky-tape'); bar.hidden = layerName === 'now'; if (sky()) bar.textContent = tape(); if (hotspot()) bar.textContent = fireTape(); if (prone()) bar.textContent = !low ? (lowJob ? t('Đang mở bản đồ vùng dễ ngập', 'Opening the flood-prone map') : t('Không mở được bản đồ vùng dễ ngập', 'The flood-prone map did not open')) : t('Nơi nước lũ có thể tới, không phải tình hình lúc này', 'Where floods can reach, not the situation now');
     bar.classList.toggle('wait', info.want > 0 && info.have + info.bad < info.want);
   }
@@ -75,6 +81,7 @@ export function country(app) {
   }
   function setLayer(k) {
     stop(); layerName = k; seg($('layers'), LAYERS, k, setLayer);
+    [...$('layers').children].forEach((b, i) => { const id = Object.keys(LAYERS)[i]; b.dataset.k = id; b.append(el('small', { textContent: ABOUT[id] })); });
     $('sky-box').hidden = !sky(); $('legend-now').hidden = layerName !== 'now'; $('prone-box').hidden = !prone(); $('fire-box').hidden = !hotspot(); $('tap-now').hidden = layerName !== 'now';
     if (sky()) setKind(kind); else { if (prone()) loadLow(); if (hotspot()) loadFires(); paint(); }
   }
@@ -131,10 +138,12 @@ export function country(app) {
     $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}${hot.blank ? ` ${blankText(s.official, Date.now())}` : ''}`;
   }
   const badge = (level) => el('strong', { className: `word w${level ?? 'x'}`, textContent: level == null ? t('Chưa đủ số liệu', 'Not enough data') : levelName(level) });
+  /** Dấu như trên bản đồ: hình thoi là tin chính thức, hình tròn là ước tính. */
+  const mark = (level, official) => el('i', { className: `mk m${level}${official ? ' official' : ''}`, title: official ? t('Tin chính thức', 'Official warning') : t('Ứng dụng ước tính', 'Estimate by this app') }, el('span', { textContent: '!'.repeat(level) }));
   let more = false;
   function listHot() {
-    const l = ranked(map); $('hot-title').textContent = l.length ? t(`${l.length} nơi cần để ý`, `${l.length} ${l.length > 1 ? 'places' : 'place'} to watch`) : t('Các nơi cần để ý', 'Places to watch');
-    $('hots').replaceChildren(...(l.length ? (more ? l : l.slice(0, 6)).map((r) => el('button', { type: 'button', className: 'hot', onclick: () => open(r.key) }, badge(r.level), el('span', {}, el('b', { textContent: r.name }), el('span', { className: 'why', textContent: causes(r).slice(0, 3).map((w) => w.text).join(' ') }))))
+    const l = ranked(map); app.heard(l.length); $('hot-title').textContent = l.length ? t(`${l.length} nơi cần để ý`, `${l.length} ${l.length > 1 ? 'places' : 'place'} to watch`) : t('Các nơi cần để ý', 'Places to watch');
+    $('hots').replaceChildren(...(l.length ? (more ? l : l.slice(0, 6)).map((r) => el('button', { type: 'button', className: 'hot', onclick: () => open(r.key) }, mark(r.level, r.official), el('span', {}, el('b', { textContent: r.name }), badge(r.level), el('span', { className: 'why', textContent: causes(r).slice(0, 3).map((w) => w.text).join(' ') }))))
       : [el('p', { textContent: busy() ? t('Đang lấy số liệu.', 'Loading data.') : hot.gaps.length ? t('Chưa đủ số liệu để nói có nơi nào nguy hiểm hay không.', 'Not enough data to say whether anywhere is dangerous.') : t('Lúc này chưa có nơi nào.', 'None right now.') })]), ...(l.length > 6 && !more ? [el('button', { type: 'button', className: 'plain', textContent: t(`Xem cả ${l.length} nơi`, `See all ${l.length} places`), onclick: () => { more = true; listHot(); } })] : []));
   }
 
@@ -166,7 +175,9 @@ export function country(app) {
       : [el('p', { textContent: t('Hãy chạm vào đất liền Việt Nam.', 'Tap on mainland Vietnam.') })]));
   }
   /** Mở lớp vùng dễ ngập ngay tại một xã. */
-  function showLow(p) { setLayer('prone'); view = { ...project(p), z: 10 }; paint(); $('country').scrollIntoView({ behavior: 'smooth' }); }
+  function showLow(p) { setLayer('prone'); view = { ...view, z: 10 }; center(p); app.toMap(); }
+  /** Đưa một nơi vào giữa bản đồ. */
+  function center(p) { const z = Math.max(view.z, 8.4); const s = 256 * 2 ** z; const { top, bottom, left } = pad(); const at = project(p); view = { z, x: at.x - left / 2 / s, y: at.y - (top - bottom) / 2 / s }; paint(); askTime(); }
 
   // ---------- Điểm nóng ----------
   function fireTape() {
@@ -188,7 +199,7 @@ export function country(app) {
     $('fire-note').textContent = !fire ? (fireBad ? t('Kiểm tra mạng rồi bấm lại nút Điểm nóng.', 'Check your connection and press Hot spots again.') : '') : [
       fire.part ? t('Thiếu một phần số liệu, con số thật có thể cao hơn.', 'Some data is missing, so the real number may be higher.') : '', fireBad ? t('Lần lấy mới nhất bị lỗi, đây là số liệu cũ.', 'The latest update failed; this is older data.') : '',
       fire.weak ? t(`Đã bỏ ${fire.weak} điểm vệ tinh không chắc, thường do nắng chói.`, `${fire.weak} doubtful points, usually sun glare, were left out.`) : ''].filter(Boolean).join(' ');
-    $('fire-top').replaceChildren(...top.slice(0, 5).map((q) => el('button', { type: 'button', className: 'hot heat', onclick: () => { view = { ...project(q.top), z: 8.2 }; paint(); canvas.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+    $('fire-top').replaceChildren(...top.slice(0, 5).map((q) => el('button', { type: 'button', className: 'hot heat', onclick: () => { app.toMap(); view = { ...view, z: 8.2 }; center(q.top); } },
       el('strong', { className: 'count', textContent: String(q.n) }), el('span', {}, el('b', { textContent: q.name }), el('span', { className: 'why', textContent: t(`Mạnh nhất ${mwText(q.top.mw)}, thấy lúc ${when(q.top.last)}`, `Strongest ${mwText(q.top.mw)}, seen ${when(q.top.last)}`) })))));
   }
   let asking = 0;
@@ -198,7 +209,7 @@ export function country(app) {
     $('sheet-h').textContent = s.province;
     $('sheet-body').replaceChildren(
       el('section', { className: 'part heat' }, el('h3', { textContent: t('Vệ tinh thấy chỗ nóng', 'A satellite saw heat here') }),
-        cut(s.count > 1 && s.last > s.first ? t(`Từ ${when(s.first)} tới ${when(s.last)}, lần cuối ${ago(s.last)}.`, `From ${when(s.first)} to ${when(s.last)}, last seen ${ago(s.last)}.`) : t(`Lúc ${when(s.last)}, ${ago(s.last)}.`, `At ${when(s.last)}, ${ago(s.last)}.`)),
+        cut(seenText(s)),
         cut(t(`Nhiệt tỏa ra mạnh nhất ${mwText(s.mw)}. Độ tin cậy ${sureText(s.sure)}.`, `Peak heat output ${mwText(s.mw)}. Confidence: ${sureText(s.sure)}.`))),
       land, past,
       cut(t('Có thể là cháy rừng, đốt nương, đốt rơm rạ hoặc nhà máy. Vệ tinh không phân biệt được.', 'It may be a forest fire, field burning or a factory. The satellite cannot tell which.')),
@@ -240,7 +251,7 @@ export function country(app) {
   const zoom = (k) => { if (k > 0 && view.z < 6.5) { const p = project(app.current()); view = { ...view, x: view.x + (p.x - view.x) * 0.6, y: view.y + (p.y - view.y) * 0.6 }; } view = { ...view, z: view.z + k }; paint(); askTime(); };
   $('sky-in').onclick = () => zoom(1); $('sky-out').onclick = () => zoom(-1);
   canvas.onkeydown = (e) => { const s = 60 / (256 * 2 ** view.z); const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key]; if (d && free()) { e.preventDefault(); view = { ...view, x: view.x + d[0], y: view.y + d[1] }; paint(); } else if (e.key === '+' || e.key === '=') zoom(1); else if (e.key === '-') zoom(-1); };
-  new ResizeObserver(() => paint()).observe(canvas);
+  new ResizeObserver(() => paint()).observe(canvas); night?.addEventListener?.('change', () => paint());
 
   async function refresh() {
     if (!started) { started = true; setLayer(layerName); say(); }
@@ -250,5 +261,5 @@ export function country(app) {
     count();
     await Promise.all([pull('weather', HOUR, weatherAt), pull('rivers', 3 * HOUR, riversAt), pull('seas', 3 * HOUR, seasAt)]);
   }
-  return { refresh, count, paint, showLow, share: async (p) => { const d = await loadLow(); return d ? shareText(inline(p), d.share[p.id]) : ''; } };
+  return { refresh, count, paint, showLow, center, share: async (p) => { const d = await loadLow(); return d ? shareText(inline(p), d.share[p.id]) : ''; } };
 }
