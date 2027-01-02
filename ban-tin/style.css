@@ -1,4 +1,7 @@
 /* Phần đọc bản tin: dùng chung style.css, thêm ba cột việc. */
+.reader{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.reader header{display:flex;justify-content:space-between;gap:12px;padding-block:10px 6px}
+.reader h1{margin-bottom:4px}.reader main{display:grid;padding-block:6px 24px}
 .reader .home{display:inline-flex;align-items:center;min-height:44px;font-weight:500;text-decoration:none}
 .reader .home::before{content:"";width:9px;height:9px;margin-right:6px;border:solid;border-width:0 0 2.2px 2.2px;transform:rotate(45deg)}
 .reader header{align-items:start}
