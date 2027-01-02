@@ -43,4 +43,5 @@ test('nút cầu cứu chỉ hiện khi biết vị trí và nơi đó nguy hi�
   assert.equal(showSos(false, true, at(null, ['slide'])), false, 'thiếu số liệu thì không tự hiện');
   assert.equal(showSos(true, true, at(null, ['slide'])), true, 'mất số liệu giữa chừng thì giữ'); assert.equal(showSos(true, true, at(1, ['slide'])), true);
   assert.equal(showSos(true, true, at(1)), false, 'đủ số liệu và mức đã hạ thì cất');
+  assert.equal(showSos(true, true, { ...at(0), blank: true }), true, 'đang hiện mà danh sách chính thức thành trống thì giữ, như khi thiếu số liệu'); assert.equal(showSos(false, true, { ...at(0), blank: true }), false);
 });

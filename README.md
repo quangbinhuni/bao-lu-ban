@@ -87,6 +87,7 @@ Map:
 - The flood-prone layer was compared with Sentinel-1 images of seven flooded areas in 2024 and 2025: 97 to 100% of the flood water seen lies inside the coloured area. It also colours 48 to 91% of the low land there, so it is wide on purpose. It ignores dykes, drains and storm surge.
 - The hot spot layer depends on about two rounds of satellite passes a day, and data arrives up to three hours later. Small fires, fires under cloud and fires between passes are missed.
 - The water levels in the simulation were tuned to the satellite image of 18 October 2020, so agreement with that day is not independent proof.
+- When the national warning list answers but names no commune, the page says so with the time it was read. It cannot tell "no warnings" from "the system has stopped", and it says that too. Provinces turn grey only when a source fails or is out of date.
 - The national warning list and the Himawari images come from public pages through undocumented addresses. Permission is needed before wide use.
 - It has not been tested in a planned way on real phones yet.
 

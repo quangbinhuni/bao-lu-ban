@@ -1,5 +1,5 @@
 import { DEFAULT, around, fullName, inline, label, locate, readPlaces, search } from './ban-do/places.js';
-import { assess, hazardName, levelName, MAX_AGE } from './ban-do/risk.js';
+import { assess, blankList, blankText, hazardName, levelName, MAX_AGE } from './ban-do/risk.js';
 import * as sources from './ban-do/sources.js';
 import { NEEDS, coords, needName, outbox, payload, problems, send, showSos, smsLink, smsMeaning, smsText } from './ban-do/sos.js';
 import { country } from './ban-do/country.js';
@@ -64,7 +64,7 @@ function render() {
   $('top').dataset.level = waiting ? 'wait' : overall.level ?? 'none';
   $('status-for').textContent = fullName(place);
   $('title').textContent = waiting ? t('Đang lấy số liệu', 'Loading data') : overall.title;
-  $('cause').textContent = waiting ? '' : overall.level > 0 ? overall.cause.map((k) => risks[k].text).join(' ') : overall.gaps.length ? t(`Đang thiếu: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`, `Missing: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`) : overall.boats ? t('Riêng ngoài biển sóng cao, nguy hiểm cho thuyền nhỏ.', 'At sea, waves are high and dangerous for small boats.') : '';
+  $('cause').textContent = waiting ? '' : overall.level > 0 ? overall.cause.map((k) => risks[k].text).join(' ') : overall.gaps.length ? t(`Đang thiếu: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`, `Missing: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`) : overall.boats ? t('Riêng ngoài biển sóng cao, nguy hiểm cho thuyền nhỏ.', 'At sea, waves are high and dangerous for small boats.') : overall.blank ? blankText(data.official, Date.now()) : '';
   $('advice').textContent = waiting ? '' : overall.advice;
   const times = Object.values(data).filter(Boolean).map((s) => s.at);
   $('stamp').textContent = times.length ? t(`Số liệu lúc ${when(Math.max(...times))}`, `Updated ${when(Math.max(...times))}, Vietnam time`) : '';
@@ -95,7 +95,7 @@ function renderSources() {
   const row = (name, about, ok, state) => el('div', { className: `src ${ok ? 'ok' : 'off'}` }, el('b', { textContent: name }), el('span', { className: 'state', textContent: state }), el('p', { className: 'small', textContent: about }));
   const rows = Object.entries(SOURCES).filter(([s]) => needed(s)).map(([s, v]) => {
     const d = data[s]; const fresh = d && Date.now() - d.at <= MAX_AGE[s];
-    return row(v.name, v.how, fresh, fresh ? t(`Cập nhật ${when(d.at)}, ${ago(d.at)}`, `Updated ${when(d.at)}, ${ago(d.at)}`) : d ? t(`Quá cũ (${when(d.at)}), không dùng`, `Too old (${when(d.at)}), not used`) : failed[s] ? t('Không lấy được', 'Did not load') : t('Đang lấy', 'Loading'));
+    return row(v.name, v.how, fresh, fresh && s === 'official' && blankList(d, Date.now()) ? t(`Đọc lúc ${when(d.at)}, không có xã nào`, `Read at ${when(d.at)}, no communes listed`) : fresh ? t(`Cập nhật ${when(d.at)}, ${ago(d.at)}`, `Updated ${when(d.at)}, ${ago(d.at)}`) : d ? t(`Quá cũ (${when(d.at)}), không dùng`, `Too old (${when(d.at)}), not used`) : failed[s] ? t('Không lấy được', 'Did not load') : t('Đang lấy', 'Loading'));
   });
   rows.push(row(t('Vệ tinh thời tiết: Himawari-9 của Cơ quan Khí tượng Nhật Bản', 'Weather satellite: Himawari-9, Japan Meteorological Agency'), t('Thấy mây và bão trên cả nước, không thấy nhà cửa hay mặt nước.', 'Sees clouds and storms over the whole country, not houses or water on the ground.'), true, t('Mười phút một ảnh, giờ chụp ghi trên bản đồ', 'An image every ten minutes; the time is shown on the map')));
   rows.push(row(t('Vệ tinh ra-đa: Sentinel-1 của Copernicus, qua Microsoft Planetary Computer', 'Radar satellite: Copernicus Sentinel-1, through Microsoft Planetary Computer'), t('Nhìn xuyên mây và ban đêm, nhưng mỗi nơi chỉ được chụp vài ngày một lần, nên không dùng để báo nước đang lên.', 'Sees through clouds and at night, but passes each place only every few days, so it is not used to warn of rising water.'), true, floodMap?.photo() ?? t('Vài ngày một ảnh, giờ chụp ghi trên bản đồ', 'An image every few days; the time is shown on the map')));
@@ -182,7 +182,7 @@ async function refreshSaved() {
     }
   } finally { keeping = false; }
 }
-const reason = ({ risks, overall, busy }) => (busy ? t('Đang lấy số liệu.', 'Loading data.') : overall.level > 0 ? overall.cause.map((k) => risks[k].text).join(' ') : overall.level == null ? t(`Đang thiếu: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`, `Missing: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`) : '');
+const reason = ({ risks, overall, busy }) => (busy ? t('Đang lấy số liệu.', 'Loading data.') : overall.level > 0 ? overall.cause.map((k) => risks[k].text).join(' ') : overall.level == null ? t(`Đang thiếu: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`, `Missing: ${overall.gaps.map((k) => hazardName(k).toLowerCase()).join(', ')}.`) : overall.blank ? blankText(data.official, Date.now()) : '');
 function renderSaved() {
   if (ui?.tab() !== 'saved') return;
   const rows = favorites.map((p) => ({ p, ...judge(p) })).sort((a, b) => (b.overall.level ?? 0.5) - (a.overall.level ?? 0.5));
@@ -206,7 +206,7 @@ function renderMine() {
     const j = judge(p); const hot = Object.entries(j.risks).filter(([, r]) => r.level > 0).sort((a, b) => b[1].level - a[1].level);
     return el('section', { className: 'group' }, el('h3', { textContent: fullName(p) }),
       ...(hot.length ? hot.map(([k, r]) => el('div', { className: 'hot still' }, el('i', { className: `mk m${r.level}${k === 'slide' ? ' official' : ''}` }, el('span', { textContent: '!'.repeat(r.level) })), el('span', {}, el('b', { textContent: hazardName(k) }), el('strong', { className: `word w${r.level}`, textContent: STEP[r.level] }), el('span', { className: 'why', textContent: `${r.text} ${advice(k, r.level)}` })))) : []),
-      ...(hot.length && j.overall.level != null && !j.overall.gaps.length ? [] : [el('p', { textContent: j.busy ? t('Đang lấy số liệu.', 'Loading data.') : hot.length || j.overall.level == null ? reason({ ...j, overall: { ...j.overall, level: null } }) : j.overall.title })]));
+      ...(hot.length && j.overall.level != null && !j.overall.gaps.length ? [] : [el('p', { textContent: j.busy ? t('Đang lấy số liệu.', 'Loading data.') : hot.length || j.overall.level == null ? reason({ ...j, overall: { ...j.overall, level: null } }) : [`${j.overall.title}.`, reason(j)].filter(Boolean).join(' ') })]));
   }));
 }
 function setScope(k) { seg($('scope'), { all: t('Cả nước', 'All of Vietnam'), mine: t('Nơi của tôi', 'My places') }, k, setScope); $('scope-all').hidden = k !== 'all'; $('scope-mine').hidden = k !== 'mine'; if (k === 'mine') { renderMine(); refreshSaved(); } }
