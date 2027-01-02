@@ -11,7 +11,7 @@ Bản đồ tình hình lũ, sạt lở, bão của từng xã trên cả nướ
 Bản đồ Việt Nam tô màu theo tình hình lúc này: lũ quét, sạt lở, lũ sông, mưa, gió, sóng biển, bão, động đất. Đủ 34 tỉnh, thành phố và 3.321 xã, phường, đặc khu, gồm Hoàng Sa và Trường Sa. Có lớp ảnh vệ tinh, mô phỏng nước dâng ở ba vùng và nút cầu cứu.
 
 - `ban-do/risk.js`: mọi ngưỡng. `ban-do/hot.js`: gom tình hình theo tỉnh và đảo. `ban-do/country.js`, `ban-do/vnmap.js`: bản đồ đầu trang. `ban-do/khung.js`: khung bốn mục (Bản đồ, Cảnh báo, Đã lưu, Chuẩn bị), tờ lớp bản đồ, túi khẩn cấp. `ban-do/sky.js`: ảnh vệ tinh. `ban-do/sources.js`: nơi lấy số liệu. `ban-do/places.js`: danh sách xã và tìm xã. `ban-do/points.js`: các điểm đọc sông có ngưỡng tính sẵn. `ban-do/flood.js`: mô hình nước dâng. `ban-do/sos.js`: tin cầu cứu.
-- `maps/xa.json`, `maps/xa/`, `maps/vn.json`: tên và ranh giới xã, tỉnh, đảo, đã rút gọn để tải nhanh.
+- `maps/xa.json`, `maps/xa/`, `maps/vn.json`: tên và ranh giới xã, tỉnh, đảo, đã rút gọn để tải nhanh. Đất liền láng giềng ở ngoài khung (mục `around`) lấy từ Natural Earth, chỉ để làm nền.
 - `server/Code.gs`: nơi nhận thư diễn tập, chạy bằng Google Apps Script, chỉ gửi về hộp thư của người triển khai.
 
 ### Khi nào hiện nút cầu cứu
