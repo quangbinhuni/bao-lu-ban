@@ -2,6 +2,7 @@
 // Đây là số liệu vệ tinh để tham khảo, không phải cảnh báo cháy rừng, và không tham gia vào mức nguy hiểm.
 import { inside, km } from './places.js';
 import { t } from './lang.js';
+import { ago, clock, dayText, moment, when } from './time.js';
 import { project } from './vnmap.js';
 
 const HOUR = 3600e3; const DAY = 24 * HOUR;
@@ -122,6 +123,13 @@ export function historyText(h) {
   if (!h.hot) return t(`${h.of} ngày trước đó vệ tinh không thấy nóng ở đây. Hôm nào nhiều mây thì vệ tinh cũng không thấy.`, `The satellite saw no heat here on the ${h.of} days before. It cannot see through thick cloud.`);
   if (h.hot / h.of >= 0.5) return t(`${h.hot} trong ${h.of} ngày trước đó cũng nóng ở đây. Nóng đều như vậy thường là nhà máy, lò nung hoặc bãi đốt.`, `Also hot here on ${h.hot} of the ${h.of} days before. Steady heat like this is usually a factory, kiln or dump.`);
   return t(`${h.hot} trong ${h.of} ngày trước đó cũng nóng ở đây.`, `Also hot here on ${h.hot} of the ${h.of} days before.`);
+}
+// Thấy từ hôm qua sang hôm nay thì nói rõ "hôm nay", kẻo "từ 01:15 ngày 31/12 tới 01:38" đọc ra như cùng một đêm.
+export function seenText({ first, last, count }, now = Date.now()) {
+  if (!(count > 1 && last > first)) return t(`Lúc ${when(last, now)}, ${ago(last, now)}.`, `At ${when(last, now)}, ${ago(last, now)}.`);
+  const today = dayText(last) === dayText(now); const crossed = today && dayText(first) !== dayText(last);
+  const from = crossed ? moment(first) : when(first, now); const to = crossed ? `${clock(last)}${t(' hôm nay', ' today')}` : when(last, now);
+  return t(`Từ ${from} tới ${to}, lần cuối ${ago(last, now)}.`, `From ${from} to ${to}, last seen ${ago(last, now)}.`);
 }
 export const sureText = (s) => (s === 2 ? t('cao', 'high') : t('bình thường', 'normal'));
 export const mwText = (mw) => t(`${(mw < 10 ? mw.toFixed(1) : String(Math.round(mw))).replace('.', ',')} megawatt`, `${mw < 10 ? mw.toFixed(1) : Math.round(mw)} megawatts`);

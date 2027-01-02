@@ -7,7 +7,7 @@ import { cloud, daylight, frames, radar, radarTime } from './sky.js';
 import { causes, hotspots, ranked, regions, samples, summary } from './hot.js';
 import { riversAt, seasAt, weatherAt } from './sources.js';
 import { CAUTION, FAR, pointText, probe, proneLayer, shareText } from './prone.js';
-import { byProvince, cover, coverText, drawFires, group, history, historyText, inVietnam, mwText, pickFire, recent, sureText } from './fire.js';
+import { byProvince, cover, coverText, drawFires, group, history, historyText, inVietnam, mwText, pickFire, recent, seenText, sureText } from './fire.js';
 import { ago, moment, when } from './time.js';
 
 const MINUTE = 60e3; const HOUR = 60 * MINUTE; const $ = (id) => document.getElementById(id);
@@ -209,7 +209,7 @@ export function country(app) {
     $('sheet-h').textContent = s.province;
     $('sheet-body').replaceChildren(
       el('section', { className: 'part heat' }, el('h3', { textContent: t('Vệ tinh thấy chỗ nóng', 'A satellite saw heat here') }),
-        cut(s.count > 1 && s.last > s.first ? t(`Từ ${when(s.first)} tới ${when(s.last)}, lần cuối ${ago(s.last)}.`, `From ${when(s.first)} to ${when(s.last)}, last seen ${ago(s.last)}.`) : t(`Lúc ${when(s.last)}, ${ago(s.last)}.`, `At ${when(s.last)}, ${ago(s.last)}.`)),
+        cut(seenText(s)),
         cut(t(`Nhiệt tỏa ra mạnh nhất ${mwText(s.mw)}. Độ tin cậy ${sureText(s.sure)}.`, `Peak heat output ${mwText(s.mw)}. Confidence: ${sureText(s.sure)}.`))),
       land, past,
       cut(t('Có thể là cháy rừng, đốt nương, đốt rơm rạ hoặc nhà máy. Vệ tinh không phân biệt được.', 'It may be a forest fire, field burning or a factory. The satellite cannot tell which.')),
