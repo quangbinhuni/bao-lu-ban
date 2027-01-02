@@ -135,7 +135,7 @@ export function country(app) {
     if (!map || (busy() && !some)) { $('now').textContent = t('Đang xem tình hình cả nước', 'Checking all of Vietnam'); $('now-sub').textContent = t('Đang lấy số liệu.', 'Loading data.'); return; }
     const [, first, rest] = /^(.*?\.)(?:\s(.*))?$/.exec(summary(map, hot.gaps)); $('now').textContent = first;
     const s = app.shared(); const times = [s.official, s.storms, s.quakes, own.weather, own.rivers].filter(Boolean).map((x) => x.at);
-    $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}${hot.blank ? ` ${blankText(s.official, Date.now())}` : ''}`;
+    $('now-sub').textContent = `${rest ? `${rest} ` : ''}${times.length ? t(`Số liệu lúc ${when(Math.max(...times))}.`, `Updated ${when(Math.max(...times))}, Vietnam time.`) : ''}${busy() ? t(' Còn đang lấy thêm.', ' Still loading more.') : hot.gaps.length ? t(` Đang thiếu ${hot.gaps.join('; ')}.`, ` Missing: ${hot.gaps.join('; ')}.`) : ''}${hot.blank ? t(' Danh sách lũ quét, sạt lở chính thức đang trống, chưa rõ vì sao.', ' The official flash flood and landslide list is empty; the reason is not known.') : ''}`;
   }
   const badge = (level) => el('strong', { className: `word w${level ?? 'x'}`, textContent: level == null ? t('Chưa đủ số liệu', 'Not enough data') : levelName(level) });
   /** Dấu như trên bản đồ: hình thoi là tin chính thức, hình tròn là ước tính. */
@@ -144,7 +144,7 @@ export function country(app) {
   function listHot() {
     const l = ranked(map); app.heard(l.length); $('hot-title').textContent = l.length ? t(`${l.length} nơi cần để ý`, `${l.length} ${l.length > 1 ? 'places' : 'place'} to watch`) : t('Các nơi cần để ý', 'Places to watch');
     $('hots').replaceChildren(...(l.length ? (more ? l : l.slice(0, 6)).map((r) => el('button', { type: 'button', className: 'hot', onclick: () => open(r.key) }, mark(r.level, r.official), el('span', {}, el('b', { textContent: r.name }), badge(r.level), el('span', { className: 'why', textContent: causes(r).slice(0, 3).map((w) => w.text).join(' ') }))))
-      : [el('p', { textContent: busy() ? t('Đang lấy số liệu.', 'Loading data.') : hot.gaps.length ? t('Chưa đủ số liệu để nói có nơi nào nguy hiểm hay không.', 'Not enough data to say whether anywhere is dangerous.') : t('Lúc này chưa có nơi nào.', 'None right now.') })]), ...(l.length > 6 && !more ? [el('button', { type: 'button', className: 'plain', textContent: t(`Xem cả ${l.length} nơi`, `See all ${l.length} places`), onclick: () => { more = true; listHot(); } })] : []));
+      : [el('p', { textContent: busy() ? t('Đang lấy số liệu.', 'Loading data.') : hot.gaps.length ? t('Chưa đủ số liệu để nói có nơi nào nguy hiểm hay không.', 'Not enough data to say whether anywhere is dangerous.') : t('Lúc này chưa có nơi nào.', 'None right now.') })]), ...(l.length > 6 && !more ? [el('button', { type: 'button', className: 'plain', textContent: t(`Xem cả ${l.length} nơi`, `See all ${l.length} places`), onclick: () => { more = true; listHot(); } })] : []), ...(hot.blank ? [el('p', { textContent: blankText(app.shared().official, Date.now()) })] : []));
   }
 
   // ---------- Tờ tin của một vùng ----------
